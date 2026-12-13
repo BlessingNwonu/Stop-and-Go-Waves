@@ -120,25 +120,26 @@ function createWaveModel() {
       if (speed[j] < cut && speed[(j + N - 1) % N] >= cut) bands++;
     }
     const maximum = Math.max(...amplitudes);
-    const dominant = maximum > 1e-10 ? amplitudes.indexOf(maximum) + 1 : null;
-    return {rms, amplitudes, dominant, bands};
+    const peak = amplitudes.indexOf(maximum);
+    const tied = amplitudes.some((a,i) => i!==peak && maximum-a <= 1e-12*maximum);
+    const dominant = maximum > 1e-10 && !tied ? peak + 1 : null;
+    return {rms, amplitudes, dominant, bands, slowCut:cut};
   }
 
   function initialState(overrides = {}) {
     const p = parameters(overrides), {N, L, tau, rho, mass, dt, endTime, sampleEvery} = p;
-    const stride = Math.round(sampleEvery / dt), steps = Math.round(endTime / dt);
+    const stride = Math.round(sampleEvery / dt), steps = Math.ceil(endTime / dt);
     if (![L, tau, rho, dt, endTime, sampleEvery].every(v => Number.isFinite(v) && v > 0))
       throw new Error("Ring length, density and time settings must be positive finite numbers.");
-    if ((endTime / sampleEvery + 1) * N * 20 > 192 * 1024 ** 2)
-      throw new Error("The sampled run exceeds the browser memory budget. Choose fewer cars.");
+    if ((Math.ceil(endTime / sampleEvery) + 1) * N * 20 > 192 * 1024 ** 2)
+      throw new Error("The sampled run exceeds the browser memory budget. Shorten the end time or choose fewer cars.");
     if (!Array.isArray(p.brakedCars) || p.brakedCars.some(j => !Number.isInteger(j) || j < 0 || j >= N) ||
         new Set(p.brakedCars).size !== p.brakedCars.length)
       throw new Error("Enter distinct car IDs from 0 to " + (N - 1) + ".");
     if (!Number.isFinite(p.brakeFraction) || p.brakeFraction < 0 || p.brakeFraction > 1)
       throw new Error("The initial speed reduction must be between 0% and 100%.");
-    if (!(stride >= 1 && steps >= 1) || Math.abs(stride * dt - sampleEvery) > 1e-9 ||
-        Math.abs(steps * dt - endTime) > 1e-9 || steps % stride !== 0) {
-      throw new Error("Choose a positive time step that divides both the sampling interval and run duration.");
+    if (stride < 1 || !Number.isSafeInteger(stride) || Math.abs(stride * dt - sampleEvery) > sampleEvery * 1e-10) {
+      throw new Error("Choose a time step that divides the sampling interval.");
     }
     const u0 = equilibrium(rho, p), state = new Float64Array(2 * N);
     for (let j = 0; j < N; j++) {
@@ -151,7 +152,7 @@ function createWaveModel() {
   }
 
   function simulate(overrides = {}) {
-    const {p, u0, mass, state, stride, steps} = initialState(overrides);
+    const {p, u0, mass, state, stride} = initialState(overrides);
     const {N, L, tau, dt} = p;
     const ks = Array.from({length: 4}, () => new Float64Array(2 * N));
     const temp = new Float64Array(2 * N), table = trigTable(N);
@@ -168,18 +169,24 @@ function createWaveModel() {
           (y[N + next] - u) + (equilibrium(localDensity, p) - u) / tau;
       }
     }
-    for (let step = 0; step <= steps; step++) {
-      if (step % stride === 0) {
-        const x = state.slice(0, N), u = state.slice(N);
-        const diagnostic = measure(u, table);
-        if (!Number.isFinite(diagnostic.rms)) throw new Error("Nonfinite solution. Reduce the time step.");
-        const frame = {t: step * dt, x, u, ...diagnostic};
-        if (onset === null && frame.rms >= p.onsetFraction * u0) onset = frames.length;
-        frames.push(frame);
+    for (let sample = 0; ; sample++) {
+      const t = Math.min(sample * p.sampleEvery, p.endTime);
+      const x = state.slice(0, N), u = state.slice(N);
+      const diagnostic = measure(u, table);
+      if (!Number.isFinite(diagnostic.rms)) throw new Error("Nonfinite solution. Reduce the time step.");
+      const frame = {t, x, u, ...diagnostic};
+      if (onset === null && detectedWaves({p,u0},frame)>0) onset = frames.length;
+      frames.push(frame);
+      if (t === p.endTime) break;
+
+      const interval = Math.min(p.sampleEvery, p.endTime - t);
+      for (let step = 0; step < stride && step * dt < interval; step++) {
+        advance(interval === p.sampleEvery ? dt : Math.min(dt, interval - step * dt));
       }
-      if (step === steps) break;
+    }
+    function advance(stepLength) {
       // Keep the RK4 step small relative to the current following and closing times.
-      for (let remaining = dt; remaining > dt * 1e-12;) {
+      for (let remaining = stepLength; remaining > stepLength * 1e-12;) {
         let hStep = remaining;
         for (let j = 0; j < N; j++) {
           const next = (j + 1) % N;
@@ -187,7 +194,7 @@ function createWaveModel() {
           const rate = Math.max(p.hesitation, state[N + j] - state[N + next]);
           hStep = Math.min(hStep, 0.75 * gap / rate);
         }
-        if (!(hStep > dt * 1e-10)) throw new Error("Headways are too small for this numerical experiment.");
+        if (!(hStep > stepLength * 1e-10)) throw new Error("Headways are too small for this numerical experiment.");
         rkStep(hStep); remaining -= hStep;
       }
     }
@@ -207,6 +214,43 @@ function createWaveModel() {
     return {p, frames, modes, u0, onset, fastest};
   }
 
+  function detectedWaves(run, frame) {
+    return frame.rms>1e-10 && frame.rms>=run.u0*run.p.onsetFraction ? frame.bands : 0;
+  }
+
+  function waveEvolution(run) {
+    const {frames, onset, p} = run, last = frames.at(-1);
+    const reference = frames[onset ?? 0];
+    const peak = Math.max(...reference.amplitudes);
+    const ranked = run.modes.filter(q => reference.amplitudes[q.m-1] > 1e-10)
+      .sort((a,b) => {
+        const diff=reference.amplitudes[b.m-1]-reference.amplitudes[a.m-1];
+        return onset===null || Math.abs(diff)<=1e-12*peak ? b.sigma-a.sigma : diff;
+      });
+    const modes = ranked.slice(0,3).map(q => q.m);
+    const count = detectedWaves(run,last);
+    if (count && last.dominant!==null && !modes.includes(last.dominant)) modes.push(last.dominant);
+    modes.sort((a,b) => a-b);
+
+    const windowSeconds = 2*p.tau;
+    let first = frames.length-1;
+    while (first > 0 && frames[first].t > last.t-windowSeconds) first--;
+    const from = frames[first].t;
+    let status;
+    if (!count) status = onset === null ? "unreached" : "faded";
+    else if (last.t-from < windowSeconds || frames.length-first < 3) status = "short";
+    else {
+      let low = Infinity, high = 0, sameCount = true;
+      for (let i=first; i<frames.length; i++) {
+        const f = frames[i];
+        if (detectedWaves(run,f) !== count) sameCount = false;
+        low = Math.min(low,f.rms); high = Math.max(high,f.rms);
+      }
+      status = !sameCount ? "changingCount" : high-low > .05*high ? "changingStrength" : "persistent";
+    }
+    return {modes, count, from, windowSeconds, status};
+  }
+
   function fitRates(run, start, end) {
     const selected = run.frames.filter(f => f.t >= start && f.t <= end);
     return run.modes.map(({m}) => {
@@ -224,7 +268,7 @@ function createWaveModel() {
       return {slope: ty / tt, r2: yy > 0 ? Math.min(1, ty * ty / (tt * yy)) : null};
     });
   }
-  return {defaults, equilibrium, equilibriumSlope, hesitationSlope, spectrum, initialState, simulate, fitRates, trigTable, measure};
+  return {defaults, equilibrium, equilibriumSlope, hesitationSlope, spectrum, initialState, simulate, fitRates, trigTable, measure, detectedWaves, waveEvolution};
 }
 const WaveModel = createWaveModel();
 if (typeof module !== "undefined" && module.exports) module.exports = WaveModel;

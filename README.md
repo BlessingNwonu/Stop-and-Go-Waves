@@ -4,7 +4,7 @@ An interactive ring-road experiment for comparing wave selection in a relaxed fo
 
 ## Run the experiment
 
-Open **index.html** in a browser. The app runs offline with no installation. The ring opens at time zero with 108 physical cars on 2 km of road (54 cars/km). Edit the length, count, mean density, braked IDs or brake strength. Valid edits immediately update the initial ring, spacing, speeds and linear prediction. The trajectory and modal measurements refresh after a short typing pause. Changing display units preserves the current experiment and playback time. Enter a time on the slider or choose **Go to onset** to inspect the same instant in both views. The trajectory and density panels initially show the full run. Choose the 120 s detail window to follow the selected time. The CSV uses SI distances and seconds. Use **Export CSV** for the full sampled modal history and fitted rates.
+Open **index.html** in a browser. The app runs offline with no installation. The ring opens at time zero with 108 physical cars on 2 km of road (54 cars/km). Set **End time (s)** to the duration you want. The default is 720 s. Integer and decimal seconds are accepted. Edit the length, count, mean density, braked IDs or brake strength. Valid edits immediately update the initial ring, spacing, speeds and linear prediction. The trajectory and modal measurements refresh after a short typing pause. Changing display units preserves the current experiment and playback time. Enter a time on the slider or choose **Go to onset** to inspect the same instant in both views. Press **Brake one car** to replay the initial brake. Trajectories and densities build up to the ring clock. The trajectory view starts with a 120 s window. Both density maps start with the full run. Their window can be adjusted independently of the trajectories. The CSV uses SI distances and seconds. Use **Export CSV** for the full sampled modal history and fitted rates.
 
 With **Fixed-density refinement** selected, choose 54 vehicles/km and run N = 30, 70 and 150 at the same mean density, road length and brake fraction. Then select 18 vehicles/km as a stable control. Each particle represents mass κ = ρ̄L/N. Changing N at fixed density changes the resolution of the same total mass. The single-particle perturbation also narrows in physical space as N increases. A comparison of onset times across N therefore includes a change in initial perturbation width.
 
@@ -45,7 +45,7 @@ Only the derivative of h enters. Any fixed positive reference density gives the 
 | Hesitation coefficient c | 13 m/s |
 | Relaxation time τ | 30 s |
 | Perturbation | At t = 0, reduce the speed of each selected particle by εU(ρ̄). Defaults to particle 0 and ε = 0.02. All headways initially equal L/N. |
-| Integrator | Classical RK4, maximum Δt = 0.2 s with smaller steps for short headways, output every 2 s through 720 s |
+| Integrator | Classical RK4, maximum Δt = 0.2 s with smaller steps for short headways, output every 2 s plus the exact user-selected end time |
 
 ## Discrete linear prediction
 
@@ -62,8 +62,10 @@ For $m=1,\ldots,\lfloor N/2\rfloor$, the growth rate is the larger real part of 
 - Subtract the instantaneous particle mean speed and compute the discrete Fourier transform over particle labels. For nonzero m, report the one-sided sinusoidal amplitude in m/s, including the even-N Nyquist normalization. Linear growth is measured in the label coordinate. The trajectory view uses physical road position.
 - Fit the slope of natural log amplitude versus time by ordinary least squares in the selected window. Also report R². A mode with amplitude ≤ 1e−10 m/s anywhere in the window has no fit. Both eigenbranches can contribute during the initial transient, and nonlinearity can affect the later fit.
 - Set onset to the first sampled time with speed standard deviation ≥ 0.01 U(ρ̄). Record the dominant Fourier mode at that time. Count connected runs of particles slower than the instantaneous mean speed minus 0.5 standard deviations, with periodic wraparound. This operational wave count depends on the cutoff, observable and sampling interval. It can differ from the dominant Fourier mode for a localized wave packet.
-- Inspect the later frames separately. The measured onset counts stay fixed while the animated traffic evolves. The CSV column slow_regions gives the instantaneous count, even below the onset threshold, where small variations can produce a formal count.
-- In the trajectory plot, time increases upward and position increases rightward. Dark traces follow the selected cars. Other particles are sampled for readability on the densest plot. Colors throughout encode speed relative to the initial equilibrium for the chosen density.
+- The Wave evolution panel compares onset, the current playback frame and the chosen end time. A dominant-mode tie within a relative tolerance of 10⁻¹² has no unique mode. The gold headway arcs on the ring show the detectable slow regions. The CSV column slow_regions gives the raw count, including below-threshold fluctuations.
+- The final count is labeled persistent when it stays positive and constant at every saved sample over the last two relaxation times (60 s), with at least three samples and speed standard deviation spanning at most 5% of its maximum in that interval. The interval starts at the sample at or immediately before the cutoff. A short, fading or still-evolving run reports that outcome. The test describes the simulated interval. Use **Go to onset** and **Go to end** to compare the corresponding ring states.
+- With the default 108 physical cars on 2 km and a 2% brake, the first detectable disturbance at 138 s has dominant mode 3 and two slow regions. The dominant mode switches to 2 at 304 s and to 1 at 542 s. At 720 s one slow region meets the finite-time persistence test over 660–720 s.
+- In the trajectory plot, time increases rightward and road position increases upward. Dark traces follow the selected cars. Other particles are sampled for readability on the densest plot. Colors throughout encode speed relative to the initial equilibrium for the chosen density.
 
 ### Baseline results
 
@@ -84,7 +86,7 @@ Use Node.js 18 or newer and run from the repository root.
 node --test
 ```
 
-Large runs execute in a cancellable browser worker. The code estimates the required output memory before allocating the sampled history. For larger N it uses Bluestein’s FFT on the actual particle grid, including odd N.
+Each run executes in a cancellable browser worker when available. The code estimates the required output memory before allocating the sampled history. For larger N it uses Bluestein’s FFT on the actual particle grid, including odd N.
 
 The tests cover the finite-N stability inequality, a manufactured sinusoid and the periodic counting rule, uniform flow, time-step refinement, and every preset. A browser can run the experiment without Node.
 
@@ -103,6 +105,6 @@ On GitHub, invite your advisor under **Settings → Collaborators** and send the
 
 ## Space–time density comparison
 
-The trajectory plot and both density maps use the same road-position and time axes, with time increasing upward. Choose the full run or a 120 s window. Tap a density map to inspect both cell averages at the same position and time. Both maps share one color scale.
+The trajectory plot and both density maps use the same road-position and time axes, with time increasing to the right and road position increasing upward. Use **Trajectory window** for the paths and **Density window** for the pair of maps. Each offers the last 30, 120 or 300 seconds or the full run. Tap a density map to inspect both cell averages at the same position and time. Both maps share one color scale. Pausing freezes the ring and plots together. Seeking backward removes later samples from the displayed history. Growth fits use only elapsed samples within the chosen window, while the CSV contains the completed experiment.
 
 The microscopic map integrates the piecewise constant headway density κ/(xⱼ₊₁−xⱼ) onto 384 fixed road cells with periodic wrapping. The macroscopic map independently evolves conservative relaxed ARZ for Q=(ρ,ρw), w=u+h(ρ), flux uQ and source (0,ρ(U(ρ)−u)/τ). It starts at the same uniform density. The initial speed reduction on each selected vehicle’s forward headway is projected onto the grid by fractional overlap. The Eulerian finite-volume method uses minmod reconstruction in density and w, local Rusanov fluxes, SSP-RK2 transport with CFL 0.35, and a split exact relaxation update at fixed density. The finite grid introduces numerical diffusion. Both maps are sampled at the particle output times.
