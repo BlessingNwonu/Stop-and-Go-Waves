@@ -29,4 +29,11 @@
 .wave-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0;align-items:stretch}
 .wave-metrics>div{align-content:start}.wave-metrics strong{font-size:clamp(22px,3vw,32px)}
 .slow-arc{width:18px;height:4px;border-radius:2px;background:#ffcf71}
+.definition{margin-top:8px;max-width:82ch;color:var(--muted)}
+.stability-question{margin:19px 0 0;font-size:clamp(18px,2vw,23px)}
+.rate-comparison{margin:8px 20px 10px;border-top:1px solid var(--line);padding-top:12px}
+.rate-comparison h4{margin:0 0 7px;font-size:15px}
+.rate-comparison dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:650px;margin:0}
+.rate-comparison dt{font-size:13px;color:var(--muted)}
+.rate-comparison dd{margin:2px 0 0;font-weight:650;font-size:clamp(16px,2vw,20px);font-variant-numeric:tabular-nums}
 @media(max-width:760px){.wave-metrics{grid-template-columns:1fr 1fr}.wave-metrics>div:nth-child(even){border-right:0}.wave-metrics>div:nth-child(-n+2){border-bottom:1px solid var(--line)}.darkfoot{flex-wrap:wrap}.transport .jump{margin-left:0}}

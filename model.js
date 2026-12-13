@@ -251,7 +251,11 @@ function createWaveModel() {
     return {modes, count, from, windowSeconds, status};
   }
 
+  function hasSpatialBrake(p) {
+    return p.brakeFraction > 0 && p.brakedCars.length > 0 && p.brakedCars.length < p.N;
+  }
   function fitRates(run, start, end) {
+    if (!hasSpatialBrake(run.p)) return run.modes.map(() => null);
     const selected = run.frames.filter(f => f.t >= start && f.t <= end);
     return run.modes.map(({m}) => {
       if (selected.length < 3) return null;
@@ -268,7 +272,7 @@ function createWaveModel() {
       return {slope: ty / tt, r2: yy > 0 ? Math.min(1, ty * ty / (tt * yy)) : null};
     });
   }
-  return {defaults, equilibrium, equilibriumSlope, hesitationSlope, spectrum, initialState, simulate, fitRates, trigTable, measure, detectedWaves, waveEvolution};
+  return {defaults, equilibrium, equilibriumSlope, hesitationSlope, spectrum, initialState, simulate, hasSpatialBrake, fitRates, trigTable, measure, detectedWaves, waveEvolution};
 }
 const WaveModel = createWaveModel();
 if (typeof module !== "undefined" && module.exports) module.exports = WaveModel;

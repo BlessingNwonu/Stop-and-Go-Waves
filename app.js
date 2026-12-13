@@ -22,7 +22,7 @@ function surface(id) {
     canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
   }
   const ctx = canvas.getContext("2d");
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.setTransform(W ? canvas.width/W : ratio, 0, 0, H ? canvas.height/H : ratio, 0, 0);
   ctx.clearRect(0, 0, W, H);
   return {ctx, W, H};
 }
@@ -119,45 +119,59 @@ function spaceTimeAxes(c,W,H,view,grid) {
   label(c,"Time (s)",(left+right)/2,H-5,"center");
 }
 function historyPlot() {
-  const {ctx:c,W,H}=surface("history"), {p,frames}=run, view=plotWindow(W,H,$("trajectoryWindow").value);
+  const {ctx:c,W,H}=surface("history"), {p,frames}=run;
+  const windowValue=$("trajectoryWindow").value, view=plotWindow(W,H,windowValue);
   const {left,right,top,bottom,t,tMin,tMax,timeX,positionY}=view;
   $("historyWindow").textContent = tMin + "–" + tMax + " s";
+  if (!W || !H) return;
+  spaceTimeAxes(c,W,H,view,true);
   const canvas=$("history");
-  const reuse=historyCache && historyCache.run===run && historyCache.tMin===tMin && historyCache.tMax===tMax &&
-    historyCache.unit===unit && historyCache.image.width===canvas.width && historyCache.image.height===canvas.height &&
-    historyCache.last<=frameIndex;
-  let first=Math.floor(sampleCoordinate(tMin));
-  if (reuse) {
-    c.drawImage(historyCache.image,0,0,W,H);
+  let paths=c, first=Math.floor(sampleCoordinate(tMin));
+  if (tMin===0) {
+    // Append paths to their own bitmap. The visible plot is never copied back into history.
+    if (!historyCache || historyCache.run!==run || historyCache.tMax!==tMax ||
+        historyCache.windowValue!==windowValue || historyCache.width!==W || historyCache.height!==H ||
+        historyCache.image.width!==canvas.width || historyCache.image.height!==canvas.height || historyCache.last>frameIndex) {
+      const image=document.createElement("canvas");
+      image.width=canvas.width; image.height=canvas.height;
+      historyCache={run,tMax,width:W,height:H,last:0,image,windowValue};
+    }
+    paths=historyCache.image.getContext("2d");
+    paths.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
     first=historyCache.last;
-  } else {
-    spaceTimeAxes(c,W,H,view,true);
   }
-  const every = Math.max(1, Math.round(p.N / 65));
-  const shown = [];
-  for (let j = 0; j < p.N; j += every) if (!selectedCars.has(j)) shown.push(j);
+
+  const every=Math.max(1,Math.round(p.N/65));
+  const shown=[];
+  for (let j=0; j<p.N; j+=every) if (!selectedCars.has(j)) shown.push(j);
   for (const j of selectedCars) shown.push(j);
-  c.save(); c.beginPath(); c.rect(left, top, right - left, bottom - top); c.clip();
+  // Compress the strokes with the time axis while keeping the same car IDs in every window.
+  const laps=run.u0*(tMax-tMin)/p.L;
+  const pixelsBetweenPasses=(right-left)/(shown.length*laps);
+  const lineWidth=windowValue==="full" ? Math.max(.25,Math.min(1.05,.75*pixelsBetweenPasses)) : 1.05;
+  $("trajectoryNote").textContent=shown.length<p.N
+    ? "Showing "+shown.length+" of "+p.N+" trajectories. Dots mark the current time."
+    : "Dots follow the cars at the current time.";
+
+  paths.save(); paths.beginPath(); paths.rect(left,top,right-left,bottom-top); paths.clip();
   for (let i = first + 1; i <= frameIndex; i++) {
     const before = frames[i - 1], after = frames[i], startX = timeX(before.t), endX = timeX(after.t);
     for (const j of shown) {
       const x1 = ((before.x[j] % p.L) + p.L) % p.L;
       const x2 = x1 + after.x[j] - before.x[j];
-      const ink = selectedCars.has(j) ? "#193c35" : color(after.u[j]), w = selectedCars.has(j) ? 1.7 : 1.05;
+      const ink = selectedCars.has(j) ? "#193c35" : color(after.u[j]), w = selectedCars.has(j) ? 1.7 : lineWidth;
       const turns = Math.floor(x2 / p.L);
       for (let turn = Math.min(0, turns); turn <= Math.max(0, turns); turn++) {
-        stroke(c,startX,positionY(x1-turn*p.L),endX,positionY(x2-turn*p.L),ink,w);
+        stroke(paths,startX,positionY(x1-turn*p.L),endX,positionY(x2-turn*p.L),ink,w);
       }
     }
   }
-  c.restore();
-  if (tMin===0 && frames.length>1 && (!reuse || first<frameIndex)) {
-    const image=reuse ? historyCache.image : document.createElement("canvas");
-    if (!reuse) {image.width=canvas.width; image.height=canvas.height;}
-    const ctx=image.getContext("2d");
-    ctx.clearRect(0,0,image.width,image.height);
-    ctx.drawImage(canvas,0,0);
-    historyCache={run,tMin,tMax,unit,last:frameIndex,image};
+  paths.restore();
+  if (tMin===0) {
+    historyCache.last=frameIndex;
+    // A native-pixel copy avoids resampling at fractional device pixel ratios.
+    c.save(); c.setTransform(1,0,0,1,0,0);
+    c.drawImage(historyCache.image,0,0); c.restore();
   }
   const nowX=timeX(t);
   stroke(c,nowX,top,nowX,bottom,"#8b432c",1.3);
@@ -331,6 +345,16 @@ function fitInterval() {
   const [start,end]=value.split(",").map(Number);
   return [start,Math.min(end,run.p.endTime)];
 }
+function rateText(rate) {
+  const small = rate !== 0 && Math.abs(rate) < 0.00001;
+  return (small ? rate.toExponential(2) : rate.toFixed(5)) + " s⁻¹";
+}
+function showPredictedRate() {
+  const {m, sigma} = run.fastest;
+  $("rateMode").textContent = "Mode " + m + (sigma > 0 ? " · Fastest predicted growth" :
+    sigma < 0 ? " · Slowest predicted decay" : " · Neutral in linear theory");
+  $("predictedRate").textContent = rateText(sigma);
+}
 function updateFits() {
   if (!run || run.frames.length < 2) return;
   const [start, end] = fitInterval();
@@ -344,17 +368,30 @@ function updateFits() {
   fitKey=key;
   fits = ready ? WaveModel.fitRates(run,start,through) : run.modes.map(()=>null);
   const {m, sigma} = run.fastest, fit = fits[m - 1];
-  const info = fit ? "fitted " + fit.slope.toFixed(5) + " 1/s (R² " + (fit.r2?.toFixed(4) ?? "undefined") + ")." : "amplitude too small to fit.";
-  const overlap = run.onset !== null && through >= run.frames[run.onset].t;
-  const measurement=ready ? "Fit over "+start+"–"+through+" s: "+info :
-    enoughSamples ? "First measured slope at "+firstFitTime+" s (three samples)." :
-    "Fewer than three samples in this fit window by "+run.p.endTime+" s.";
-  $("rateNote").textContent = "Mode " + m + " · predicted " + sigma.toFixed(5) + " 1/s. " + measurement +
-    (overlap ? " This window includes samples at or after onset." : "");
+  const spatialBrake = WaveModel.hasSpatialBrake(run.p);
+  let display, note;
+  if (!enoughSamples) {
+    display = "Too few samples";
+    note = "Fewer than three samples in this fit window by " + run.p.endTime + " s.";
+  } else if (!spatialBrake) {
+    display = "No speed variation to fit";
+    note = "The initial speeds are identical, so the brake does not excite a spatial mode.";
+  } else if (!ready) {
+    display = "Waiting for samples";
+    note = "Play or move the time slider to " + firstFitTime + " s for the first estimate, or to " + end + " s for the full fit window.";
+  } else {
+    display = fit ? rateText(fit.slope) : "Too small to fit";
+    note = fit ? "Slope of log speed amplitude from " + start + " to " + through + " s" +
+      (fit.r2 == null ? "." : " (R² = " + fit.r2.toFixed(4) + ").") :
+      "Mode " + m + " falls below the amplitude threshold for fitting in this window.";
+    if (run.onset !== null && through >= run.frames[run.onset].t) note += " This window includes samples at or after wave onset.";
+  }
+  $("measuredRate").textContent = display;
+  $("rateNote").textContent = note;
   const initial = run.frames[0].amplitudes;
   const seeded = run.modes.filter(q => q.sigma > 0 && initial[q.m - 1] > 1e-10)
     .reduce((best, q) => !best || q.sigma > best.sigma ? q : best, null);
-  if (sigma > 0 && seeded?.m !== m) {
+  if (spatialBrake && sigma > 0 && seeded?.m !== m) {
     $("rateNote").textContent += seeded ? " The fastest growing mode seeded by this brake pattern is m = " +
       seeded.m + "." : " This initial condition has no growing speed mode above the amplitude floor.";
   }
@@ -380,6 +417,7 @@ function start() {
 }
 function renderUnits() {
   if (!run) return;
+  showPredictedRate();
   const {p,u0} = run, gap = p.L / p.N, fast = run.fastest;
   $("gap").textContent = number(gap) + " m" + (unit === "km" ? " · " + distance(gap) + " km" : "");
   const speed = u => number(u) + " m/s" + (unit === "km" ? " · " + distance(u) + " km/s" : "");
@@ -387,7 +425,8 @@ function renderUnits() {
   $("slowed").textContent = selectedCars.size ? speed((1 - p.brakeFraction) * u0) : "No cars selected";
   $("mass").textContent = number(p.mass) + " veh/particle";
   $("ringScale").textContent = p.N + (p.massMode === "physical" ? " cars · " : " particles · ") + distance(p.L) + " " + unit;
-  $("predictionNote").textContent = fast.sigma > 0 ? "Wavelength " + distance(p.L / fast.m) + " " + unit : "All nonzero modes decay";
+  $("predictionNote").textContent = fast.sigma > 0 ? "Wavelength " + distance(p.L / fast.m) + " " + unit :
+    fast.sigma < 0 ? "All nonzero modes decay" : "Largest growth rate is zero";
   $("brakeHint").textContent = "Tap cars on the ring or enter IDs 0–" + (p.N-1) + ". " + selectedCars.size + " selected.";
   const prev = comparison?.p;
   $("comparison").textContent = prev ? "Dashed line · Previous prediction for N = " + prev.N + ", L = " +
@@ -417,7 +456,8 @@ function clearRun(message) {
   run = null; activeKey = ""; selectedCars.clear();
   historyCache=null; densityImages=null; probeCell=null;
   setPlaybackAvailable(false);
-  for (const id of ["prediction","observed","bands","gap","free","slowed","mass","clock"]) $(id).textContent = "—";
+  for (const id of ["prediction","observed","bands","gap","free","slowed","mass","clock","predictedRate","measuredRate"]) $(id).textContent = "—";
+  $("rateMode").textContent = "Growth-rate comparison";
   for (const id of ["predictionNote","observedNote","bandsNote","rateNote","ringScale","historyWindow","comparison"]) $(id).textContent = "";
   $("brakeHint").textContent = "Enter valid settings to select cars on the ring.";
   $("time").value = 0;
@@ -472,7 +512,7 @@ function switchUnit() {
 function previewExperiment(settings) {
   clearWaveSummary();
   const {p, u0, state} = WaveModel.initialState(settings), modes = WaveModel.spectrum(p);
-  const fastest = modes.reduce((a,b) => a.sigma >= b.sigma ? a : b);
+  const fastest = modes.reduce((a,b) => a.sigma > b.sigma ? a : b);
   if (lastSpectrum) {
     const prev = lastSpectrum.p;
     if (p.N !== prev.N || p.L !== prev.L || p.rho !== prev.rho) comparison = lastSpectrum;
@@ -482,6 +522,7 @@ function previewExperiment(settings) {
   historyCache=null; densityImages=null; probeCell=null;
   selectedCars = new Set(p.brakedCars); frameIndex = 0; fits = modes.map(() => null);
   fitKey="";
+  $("measuredRate").textContent = "Calculating…";
   $("prediction").textContent = fastest.sigma > 0 ? "m = " + fastest.m : "None";
   for (const id of ["observed","bands"]) $(id).textContent = "…";
   for (const id of ["observedNote","bandsNote","rateNote"]) $(id).textContent = "";

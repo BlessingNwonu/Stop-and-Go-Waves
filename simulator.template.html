@@ -8,7 +8,10 @@
 <body>
 <header><div class="top"><span class="wordmark"><span class="mark" aria-hidden="true">≈</span> Traffic wave lab</span><a href="#methods">Model notes ↘</a></div></header>
 <main>
-<section class="intro"><div><p class="eyebrow">Ring-road experiment</p><h1>Brake one car.</h1><p class="question">Can linear stability predict how many waves first emerge?</p></div></section>
+<section class="intro"><div><p class="eyebrow">Ring-road experiment</p><h1>Brake one car.</h1>
+<p class="definition">Stop-and-go waves are self-sustained waves in which vehicles repeatedly brake and accelerate while the wave propagates <strong>backward</strong> through traffic.</p>
+<h2 class="stability-question">Can a small disturbance grow from uniform flow?</h2>
+</div></section>
 <form id="setup" class="setup">
 <div class="regime"><label>Experiment<select id="massMode"><option value="physical">Physical cars</option><option value="fixedDensity">Fixed-density refinement</option></select></label><label id="holdControl">When editing density<select id="densityHold"><option value="length">Keep ring length</option><option value="count">Keep car count</option></select></label><p id="relation"></p></div>
 <div class="fields">
@@ -33,7 +36,7 @@
 <div class="darkfoot"><span><i class="hollow"></i> Selected cars</span><span><i class="slow-arc"></i> Slow region</span><span class="colorbar">Slower <i></i> Faster</span></div></section>
 <section class="light card"><div class="panelhead window-head"><h2>Space–time trajectories</h2><label class="fit">Trajectory window<select id="trajectoryWindow"><option value="30">Last 30 s</option><option value="120" selected>Last 120 s</option><option value="300">Last 300 s</option><option value="full">Full run</option></select></label></div>
 <canvas id="history" role="img" aria-label="Particle trajectories with time increasing rightward and road position increasing upward"></canvas>
-<div class="lightfoot"><i class="swatch tracked"></i> Selected cars <span class="subtle">·</span> <span>Dots follow the cars at the current time.</span> <span class="unit" id="historyWindow">0–120 s</span></div></section>
+<div class="lightfoot"><i class="swatch tracked"></i> Selected cars <span class="subtle">·</span> <span id="trajectoryNote">Dots follow the cars at the current time.</span> <span class="unit" id="historyWindow">0–120 s</span></div></section>
 </div>
 <section class="transport" aria-label="Playback"><button id="brake" class="primary">Brake one car</button><button id="play" class="quiet" aria-label="Play from selected time">Play</button><label class="timeline">Simulation time (s)<input type="range" id="time" value="0" step="1" min="0" max="720"></label><output id="clock" for="time"></output><button id="jump" class="quiet jump">Go to onset</button><button id="goEnd" class="quiet">Go to end</button></section>
 <section class="evolution-section" aria-labelledby="evolutionTitle">
@@ -58,7 +61,10 @@
 <div class="chartlegend"><span><i class="swatch theory"></i> Linear prediction</span><span><i class="point"></i> Measured slope</span><label>Horizontal axis <select id="modeAxis"><option value="k">Wavenumber</option><option value="mode">Mode number</option></select></label><label><input type="checkbox" id="allModes"> All modes</label></div>
 <p id="comparison" class="comparison"></p>
 <canvas id="dispersion" role="img" aria-label="Theoretical growth rate and fitted log-amplitude slope at discrete ring modes"></canvas>
-<p class="readout" id="rateNote"></p><p class="readout">The line predicts growth about uniform flow. Measured points update as playback reaches samples in the fit window.</p></div>
+<div class="rate-comparison"><h4 id="rateMode">Growth-rate comparison</h4>
+<dl><div><dt>Predicted growth rate</dt><dd id="predictedRate">—</dd></div>
+<div><dt>Measured growth rate</dt><dd id="measuredRate">—</dd></div></dl></div>
+<p class="readout" id="rateNote"></p></div>
 </section>
 <details id="methods"><summary>Model &amp; measurement notes</summary>
 <p><b>Dynamics.</b> On the ring, ẋ<sub>j</sub> = u<sub>j</sub> and ρ<sub>j</sub> = κ/(x<sub>j+1</sub> − x<sub>j</sub>). Each car accelerates at (ρ<sub>j</sub>² h′(ρ<sub>j</sub>)/κ)(u<sub>j+1</sub> − u<sub>j</sub>) + (U(ρ<sub>j</sub>) − u<sub>j</sub>)/τ. The illustrative functions are U(ρ) = 30/[1 + exp((ρ − 0.050)/0.012)] m/s and h(ρ) = 13 log(ρ/ρ<sub>ref</sub>) m/s, with density in veh/m and τ = 30 s.</p>
@@ -66,7 +72,8 @@
 <p><b>Density maps.</b> The left map assigns κ/(x<sub>j+1</sub> − x<sub>j</sub>) to each car’s forward headway and averages it over road cells, including the periodic boundary. The right map independently solves the periodic ARZ balance laws for ρ and ρw, where w = u + h(ρ). The mass flux is ρu, the second flux is ρuw and the source for ρw is ρ(U(ρ) − u)/τ. Both maps start with uniform density. In ARZ, each selected car’s speed reduction covers its initial forward headway, averaged into the road grid. The solver uses 384 finite-volume cells, limited linear reconstruction, a Rusanov flux and split relaxation. Grid diffusion affects the sharpness of the ARZ waves. Both maps share one density scale over the full run.</p>
 <p><b>Car count.</b> For physical cars, κ = 1 and ρ̄ = N/L. Editing N or L updates the density. When you edit density, choose which quantity to keep. With ring length fixed, the nearest whole car count determines the realized density. With count fixed, the new length is N/ρ̄. In fixed-density refinement, N counts numerical particles and each represents κ = ρ̄L/N vehicles.</p>
 <p><b>Linear prediction.</b> For each m = 1,…,⌊N/2⌋ set D = exp(2πim/N) − 1, a = ρ̄²h′(ρ̄)/κ and b = −ρ̄²U′(ρ̄)/κ. Solve λ² + (1/τ − aD)λ − bD/τ = 0. The predicted growth rate is the larger real part of the two roots, in s⁻¹. The physical wavenumber is k = 2πm/L.</p>
-<p><b>Measured growth.</b> Take the discrete Fourier transform of the deviations from mean speed over car index at each saved time. The solver saves every 2 s and once more at the chosen end time if it falls between samples. For each mode, fit a straight line to log amplitude versus time in the selected window. Its slope estimates growth in s⁻¹.</p>
+<p><b>Interpreting growth rates.</b> A positive growth rate for any nonzero mode means that a small disturbance containing that mode can grow near uniform flow. If every rate is negative, all these modes decay. The two rates below the plot refer to the mode with the largest predicted rate. The separate Wave evolution panel reports how many slow regions persist near the end of the simulation.</p>
+<p><b>Measured growth.</b> At each saved time, take the speed of each car minus the mean speed and use its discrete Fourier transform to obtain the amplitude of each mode. For a mode with amplitude A(t) proportional to exp(αt), the slope of log A(t) versus time is α. We estimate that slope from at least three elapsed samples in the selected window. Choose an early window to compare growth near uniform flow. The solver saves every 2 s and at the chosen end time.</p>
 <p>Onset is the first saved sample at which the standard deviation of particle speeds reaches 1% of the uniform equilibrium speed. At that instant we report the largest nonzero-frequency speed amplitude and count connected regions below the mean speed minus half a standard deviation, including across the ring boundary. The count depends on this threshold. Playback starts at 0 s. Go to onset selects the first sample that meets the threshold. The gold arcs mark the forward headways of the slow cars whenever the disturbance is detectable.</p>
 <p><b>Wave evolution.</b> The count is zero below the detection threshold. We label an end count persistent if every sample over the final two relaxation times (60 s) has the same positive count and the speed standard deviation varies by at most 5% of its maximum in that interval. This finite-time test measures persistence within the simulated run.</p>
 <p>The CSV contains the parameters, modal amplitudes, fitted slopes, theoretical rates and slow-region counts. The repository README gives the equations and verification command.</p></details>
