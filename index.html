@@ -3,7 +3,41 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#173e39"><title>Brake One Car · Traffic wave experiment</title>
-<link rel="stylesheet" href="style.css"><script defer src="model.js"></script><script defer src="density.js"></script><script defer src="app.js"></script>
+<style>
+:root{--ink:#173d35;--dark:#173c36;--paper:#f7f6ef;--line:#cbd2c4;--muted:#56685c;--accent:#aa4c2f;--teal:#177d72;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Inter",system-ui,sans-serif;font-size:15px;line-height:1.45}header{border-bottom:1px solid var(--line)}.top,main{width:min(1170px,calc(100% - 64px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;height:58px}.wordmark{font-weight:750;letter-spacing:-.025em;display:flex;gap:10px;align-items:center}.mark{font:bold 27px/23px Georgia,serif;border-radius:4px;color:#fff;background:var(--ink);width:26px;text-align:center;height:26px}.top a{color:var(--muted);text-decoration:none;font-size:13px}.intro,.sectiontitle,.controls,.panelhead,.transport,.chartlegend,.chartlegend span,.darkfoot,.lightfoot,.colorbar{display:flex;align-items:center}.intro,.sectiontitle,.panelhead,.darkfoot{justify-content:space-between}.intro{gap:36px;padding:36px 0 25px}.eyebrow{margin:0 0 6px;font:650 11px/1.2 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--teal)}h1,h2,h3,p{margin:0}h1,.sectiontitle h2{font-family:"Instrument Serif",Georgia,serif;font-weight:normal;letter-spacing:-.055em}h1{font-size:clamp(45px,5vw,68px);line-height:1.04}.question{margin-top:8px;color:var(--muted)}.controls{gap:14px}label{display:block;color:var(--muted);font-size:12px;font-weight:600}select,button{font:inherit}select{color:var(--ink);background:#fffefa;border:1px solid #bac4b7;border-radius:6px;display:block;padding:9px 7px;margin-top:4px}.visuals{display:grid;grid-template-columns:0.86fr 1.14fr;gap:16px}.card,.metrics{border-radius:12px;border:1px solid var(--line);overflow:hidden}.dark{background:var(--dark);color:#f7f7e9;border-color:var(--dark)}.light,.graph{background:#fdfcf6}.panelhead{padding:17px 20px 6px;gap:8px}h2,h3{font-size:18px;letter-spacing:-.035em;line-height:1.2}.unit,.darkfoot,.lightfoot,.chartlegend,.readout{font-size:12px}.unit,.subtle{color:var(--muted)}.dark .unit,.darkfoot{color:#c1d6c9}canvas{width:100%;display:block}#ring,#history{height:250px}.darkfoot,.lightfoot{padding:3px 20px 15px;min-height:36px;gap:7px}.darkfoot span,.colorbar{display:inline-flex;gap:7px;align-items:center}.hollow{width:11px;height:11px;border-radius:50%;border:2px solid white}.colorbar i{width:43px;height:6px;background:linear-gradient(90deg,#e88e61,#c5d4ad,#4fbda5);border-radius:5px}.lightfoot{color:var(--muted)}.swatch{display:inline-block;width:18px;height:3px}.tracked{background:var(--ink)}.transport{gap:10px;padding:16px 0 23px;border-bottom:1px solid var(--line)}button{cursor:pointer;border-radius:7px;padding:9px 14px;font-weight:600;font-size:13px}.primary{background:var(--ink);color:white;border:1px solid var(--ink)}.primary:hover{background:#24584e}.quiet{color:var(--ink);border:1px solid var(--line);background:transparent}.quiet:hover{background:#eaf0e4}button:disabled{opacity:.48;cursor:default}.timeline{display:flex;align-items:center;gap:12px;flex:1;padding-left:8px}.timeline input{width:100%;min-width:30px;flex:1;accent-color:var(--teal)}output{font:13px ui-monospace,monospace;min-width:50px}.analysis{padding-top:25px}.sectiontitle h2{font-size:clamp(32px,4vw,44px)}.metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0;background:#eff2e8}.metrics>div{padding:14px 20px;display:grid;gap:3px;border-right:1px solid var(--line)}.metrics>div:last-child{border:0}.metrics span{font-size:13px;font-weight:600}.metrics strong{font:normal 35px/1.25 "Instrument Serif",Georgia,serif;letter-spacing:-.04em}.metrics small{font-size:12px;color:var(--muted)}.graph .panelhead{padding-top:13px}.fit{display:flex;align-items:center;gap:8px}.fit select{margin:0;padding:6px}.chartlegend{padding:3px 20px;gap:18px;flex-wrap:wrap;color:var(--muted)}.chartlegend span{gap:7px}.chartlegend label{margin-left:auto}.chartlegend input{accent-color:var(--teal)}.theory{background:var(--teal)}.point{width:8px;height:8px;border:2px solid var(--accent);border-radius:50%}#dispersion{height:230px}.readout{margin:0 20px 14px;color:var(--muted)}details{margin:20px 0 36px;border-top:1px solid var(--line);padding:15px 0}summary{cursor:pointer;font-weight:600}details p{max-width:82ch;margin-top:10px;color:var(--muted)}
+@media(max-width:760px){.top,main{width:calc(100% - 32px)}.intro{align-items:flex-start;flex-direction:column;gap:14px;padding:24px 0 18px}.visuals{grid-template-columns:1fr}.controls{width:100%}.controls label{flex:1}.controls select{width:100%}#ring,#history{height:210px}.transport{flex-wrap:wrap}.timeline{order:2;flex-basis:77%;padding:0}.transport output{order:3}.jump{margin-left:auto}.metrics>div{padding:12px 9px}.metrics strong{font-size:28px}.metrics small{line-height:1.3}.panelhead,.darkfoot,.lightfoot{padding-left:14px;padding-right:14px}.chartlegend{gap:8px}.chartlegend label{margin-left:0}.sectiontitle{gap:10px}.sectiontitle button{white-space:nowrap;padding:8px}h2,h3{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.setup{background:#eff2e8;border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin-bottom:16px}.fields,.initial{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}.fields>label{flex:1;min-width:115px}.setup input,.setup select{width:100%;color:var(--ink);background:#fffefa;border:1px solid #bac4b7;border-radius:6px;padding:8px;margin-top:4px;font:inherit;display:block}.setup [readonly]{background:#e7ebe0}.initial{margin:12px 0 6px}.initial label{width:155px}.setup p{font-size:12px;color:var(--muted)}#status{font-weight:600;margin-top:4px}#status.error{color:#93371e}.chartlegend label{display:inline-flex;align-items:center;gap:.4em}.chartlegend select{display:inline-block;margin:0;padding:4px}.chartlegend label+label{margin-left:0}button[hidden]{display:none}
+@media(max-width:760px){.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.fields>label{min-width:0}.setup{padding:12px}.initial label{width:calc(50% - 7px)}.initial button{margin:2px 0}.chartlegend label{margin-left:0}}
+
+.regime{display:flex;align-items:center;gap:18px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.regime label{min-width:180px}.setup .regime p{max-width:60ch;font-size:14px}.setup label{font-size:14px}
+.readings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.readings span,.readings strong{display:block}.readings span{font-size:12px;color:var(--muted)}.readings strong{font-size:15px;font-variant-numeric:tabular-nums}
+#ring{cursor:crosshair;touch-action:manipulation}#status:not(:empty){margin-top:10px}#status.error{color:#7a3019}
+@media(max-width:650px){.regime{display:block}.regime p{margin-top:8px}.readings{grid-template-columns:1fr 1fr}.setup input,.setup select{font-size:16px}}
+#holdControl[hidden]{display:none}
+#densityFeedback:not(:empty){margin-top:6px}
+.comparison:not(:empty){margin:5px 20px;color:var(--muted);font-size:12px}
+@media(max-width:650px){.regime label+label{margin-top:8px}}
+.density-section{padding:17px 0 12px;border-bottom:1px solid var(--line)}
+.density-head,.density-key{display:flex;align-items:center;gap:12px}.density-head{justify-content:space-between;margin-bottom:10px}.density-head h2{font-size:22px}
+.density-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.density-pair canvas{height:260px;cursor:crosshair}
+.density-key{margin:10px 0 4px;font-size:13px;font-variant-numeric:tabular-nums}.density-key i{height:9px;width:105px;border-radius:3px}
+.density-probe{min-height:1.4em;color:var(--muted);font-size:14px}
+@media(max-width:700px){.density-pair{gap:6px}.density-pair .panelhead{display:block;padding:9px 6px 2px}.density-pair h3{font-size:14px}.density-pair .unit{font-size:11px}.density-pair canvas{height:205px}.density-head h2{font-size:19px}}
+
+.window-head,.density-head,.lightfoot{flex-wrap:wrap}#historyWindow{margin-left:auto;white-space:nowrap}
+
+.evolution-section{padding:18px 0;border-bottom:1px solid var(--line)}
+.evolution-head{padding:0;flex-wrap:wrap}.evolution-head h2{font-size:22px}
+.wave-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0;align-items:stretch}
+.wave-metrics>div{align-content:start}.wave-metrics strong{font-size:clamp(22px,3vw,32px)}
+.slow-arc{width:18px;height:4px;border-radius:2px;background:#ffcf71}
+@media(max-width:760px){.wave-metrics{grid-template-columns:1fr 1fr}.wave-metrics>div:nth-child(even){border-right:0}.wave-metrics>div:nth-child(-n+2){border-bottom:1px solid var(--line)}.darkfoot{flex-wrap:wrap}.transport .jump{margin-left:0}}
+
+</style>
 </head>
 <body>
 <header><div class="top"><span class="wordmark"><span class="mark" aria-hidden="true">≈</span> Traffic wave lab</span><a href="#methods">Model notes ↘</a></div></header>
@@ -71,4 +105,1013 @@
 <p><b>Wave evolution.</b> The count is zero below the detection threshold. We label an end count persistent if every sample over the final two relaxation times (60 s) has the same positive count and the speed standard deviation varies by at most 5% of its maximum in that interval. This finite-time test measures persistence within the simulated run.</p>
 <p>The CSV contains the parameters, modal amplitudes, fitted slopes, theoretical rates and slow-region counts. The repository README gives the equations and verification command.</p></details>
 <noscript>This experiment requires JavaScript.</noscript>
-</main></body></html>
+</main><script>
+// The same model runs in a browser and in the Node verification suite.
+function createWaveModel() {
+  "use strict";
+  const defaults = Object.freeze({L: 2000, N: 70, rho: 0.054, tau: 30, freeSpeed: 30,
+    criticalDensity: 0.050, transitionWidth: 0.012, hesitation: 13, brakeFraction: 0.02,
+    brakedCars: Object.freeze([0]), onsetFraction: 0.01, dt: 0.2, sampleEvery: 2, endTime: 720});
+  const equilibrium = (rho, p) => p.freeSpeed / (1 + Math.exp((rho - p.criticalDensity) / p.transitionWidth));
+  const equilibriumSlope = (rho, p) => {
+    const u = equilibrium(rho, p);
+    return -u * (1 - u / p.freeSpeed) / p.transitionWidth;
+  };
+  const hesitationSlope = (rho, p) => p.hesitation / rho;
+
+  function parameters(overrides) {
+    const p = {...defaults, ...overrides};
+    if (!Number.isSafeInteger(p.N) || p.N < 2) throw new Error("Enter a whole number of at least two cars.");
+    if (p.massMode === "physical") p.rho = p.N / p.L;
+    if (![p.L, p.rho].every(v => Number.isFinite(v) && v > 0))
+      throw new Error("Ring length and mean density must be positive finite numbers.");
+    p.mass = p.massMode === "physical" ? 1 : p.rho * p.L / p.N;
+    return p;
+  }
+
+  // D = exp(i theta) - 1. Solve lambda^2 + (1/tau - aD)lambda - (b/tau)D = 0.
+  function spectrum(overrides) {
+    const p = parameters(overrides);
+    const a = p.rho ** 2 * hesitationSlope(p.rho, p) / p.mass;
+    const b = -(p.rho ** 2) * equilibriumSlope(p.rho, p) / p.mass;
+    return Array.from({length: Math.floor(p.N / 2)}, (_, index) => {
+      const m = index + 1, theta = 2 * Math.PI * m / p.N;
+      const dr = -2 * Math.sin(theta / 2) ** 2, di = Math.sin(theta);
+      const br = 1 / p.tau - a * dr, bi = -a * di;
+      const zr = br * br - bi * bi + 4 * b * dr / p.tau;
+      const zi = 2 * br * bi + 4 * b * di / p.tau;
+      const rootReal = Math.sqrt(Math.max(0, (Math.hypot(zr, zi) + zr) / 2));
+      return {m, k: 2 * Math.PI * m / p.L, sigma: (-br + rootReal) / 2};
+    });
+  }
+
+  // Bluestein's algorithm handles an arbitrary particle count using a padded convolution.
+  // Cache the Fourier kernel and work arrays across the output frames of a run.
+  function fourierPlan(N) {
+    let n = 1;
+    while (n < 2 * N - 1) n *= 2;
+    const cos = new Float64Array(N), sin = new Float64Array(N);
+    const kr = new Float64Array(n), ki = new Float64Array(n);
+    const real = new Float64Array(n), imag = new Float64Array(n);
+    const indices = new Uint32Array(n);
+    for (let i = 1; i < n; i++) indices[i] = (indices[i >> 1] >> 1) + (i & 1) * (n >> 1);
+    const twR = Float64Array.from({length:n / 2}, (_, i) => Math.cos(2 * Math.PI * i / n));
+    const twI = Float64Array.from({length:n / 2}, (_, i) => Math.sin(2 * Math.PI * i / n));
+    function fft(re, im, inverse) {
+      for (let i = 0; i < n; i++) {
+        const j = indices[i];
+        if (i < j) {
+          const a = re[i], b = im[i];
+          re[i] = re[j]; im[i] = im[j]; re[j] = a; im[j] = b;
+        }
+      }
+      for (let half = 1; half < n; half *= 2) {
+        const hop = n / (2 * half);
+        for (let start = 0; start < n; start += 2 * half) {
+          for (let j = 0; j < half; j++) {
+            const a = start + j, b = a + half;
+            const wr = twR[j * hop], wi = inverse ? twI[j * hop] : -twI[j * hop];
+            const tr = wr * re[b] - wi * im[b], ti = wr * im[b] + wi * re[b];
+            re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+          }
+        }
+      }
+    }
+    for (let j = 0; j < N; j++) {
+      const a = Math.PI * ((j * j) % (2 * N)) / N;
+      cos[j] = kr[j] = Math.cos(a); sin[j] = ki[j] = Math.sin(a);
+      if (j > 0) {kr[n-j] = kr[j]; ki[n-j] = ki[j];}
+    }
+    fft(kr, ki, false);
+    return values => {
+      real.fill(0); imag.fill(0);
+      for (let j = 0; j < N; j++) {real[j] = values[j] * cos[j]; imag[j] = -values[j] * sin[j];}
+      fft(real, imag, false);
+      for (let i = 0; i < n; i++) {
+        const r = real[i] * kr[i] - imag[i] * ki[i];
+        imag[i] = real[i] * ki[i] + imag[i] * kr[i]; real[i] = r;
+      }
+      fft(real, imag, true);
+      return Float64Array.from({length: Math.floor(N/2)}, (_, i) => {
+        const m = i + 1, scale = 2 * m === N ? 1 : 2;
+        return scale * Math.hypot(real[m], imag[m]) / (n * N);
+      });
+    };
+  }
+
+  function trigTable(N) {
+    if (N > 192) return fourierPlan(N);
+    return Array.from({length: Math.floor(N / 2)}, (_, i) => {
+      const phase = 2 * Math.PI * (i + 1) / N;
+      return {cos: Float64Array.from({length: N}, (_, j) => Math.cos(phase * j)),
+              sin: Float64Array.from({length: N}, (_, j) => Math.sin(phase * j))};
+    });
+  }
+
+  function measure(speed, table) {
+    const N = speed.length, mean = speed.reduce((s, u) => s + u, 0) / N;
+    const centered = speed.map(u => u - mean);
+    const rms = Math.sqrt(centered.reduce((s, u) => s + u * u, 0) / N);
+    const amplitudes = typeof table === "function" ? table(centered) : table.map(({cos, sin}, i) => {
+      let re = 0, im = 0;
+      for (let j = 0; j < N; j++) {
+        re += centered[j] * cos[j];
+        im -= centered[j] * sin[j];
+      }
+      const scale = 2 * (i + 1) === N ? 1 : 2;
+      return scale * Math.hypot(re, im) / N;
+    });
+    // Count connected slow regions on a periodic road. The cut scales with the signal.
+    const cut = mean - 0.5 * rms;
+    let bands = 0;
+    for (let j = 0; j < N; j++) {
+      if (speed[j] < cut && speed[(j + N - 1) % N] >= cut) bands++;
+    }
+    const maximum = Math.max(...amplitudes);
+    const peak = amplitudes.indexOf(maximum);
+    const tied = amplitudes.some((a,i) => i!==peak && maximum-a <= 1e-12*maximum);
+    const dominant = maximum > 1e-10 && !tied ? peak + 1 : null;
+    return {rms, amplitudes, dominant, bands, slowCut:cut};
+  }
+
+  function initialState(overrides = {}) {
+    const p = parameters(overrides), {N, L, tau, rho, mass, dt, endTime, sampleEvery} = p;
+    const stride = Math.round(sampleEvery / dt), steps = Math.ceil(endTime / dt);
+    if (![L, tau, rho, dt, endTime, sampleEvery].every(v => Number.isFinite(v) && v > 0))
+      throw new Error("Ring length, density and time settings must be positive finite numbers.");
+    if ((Math.ceil(endTime / sampleEvery) + 1) * N * 20 > 192 * 1024 ** 2)
+      throw new Error("The sampled run exceeds the browser memory budget. Shorten the end time or choose fewer cars.");
+    if (!Array.isArray(p.brakedCars) || p.brakedCars.some(j => !Number.isInteger(j) || j < 0 || j >= N) ||
+        new Set(p.brakedCars).size !== p.brakedCars.length)
+      throw new Error("Enter distinct car IDs from 0 to " + (N - 1) + ".");
+    if (!Number.isFinite(p.brakeFraction) || p.brakeFraction < 0 || p.brakeFraction > 1)
+      throw new Error("The initial speed reduction must be between 0% and 100%.");
+    if (stride < 1 || !Number.isSafeInteger(stride) || Math.abs(stride * dt - sampleEvery) > sampleEvery * 1e-10) {
+      throw new Error("Choose a time step that divides the sampling interval.");
+    }
+    const u0 = equilibrium(rho, p), state = new Float64Array(2 * N);
+    for (let j = 0; j < N; j++) {
+      state[j] = j * L / N;
+      state[N + j] = u0;
+    }
+    if (u0 < 1e-9) throw new Error("Equilibrium speed is numerically zero at this density. Increase ring length or reduce density.");
+    for (const j of p.brakedCars) state[N + j] -= p.brakeFraction * u0;
+    return {p, u0, mass, state, stride, steps};
+  }
+
+  function simulate(overrides = {}) {
+    const {p, u0, mass, state, stride} = initialState(overrides);
+    const {N, L, tau, dt} = p;
+    const ks = Array.from({length: 4}, () => new Float64Array(2 * N));
+    const temp = new Float64Array(2 * N), table = trigTable(N);
+    const frames = [];
+    let onset = null;
+    function rhs(y, out) {
+      for (let j = 0; j < N; j++) {
+        const next = (j + 1) % N;
+        const gap = y[next] - y[j] + (next === 0 ? L : 0);
+        if (!(gap > 0)) throw new Error("A nonpositive headway stopped the run. Reduce the time step.");
+        const localDensity = mass / gap, u = y[N + j];
+        out[j] = u;
+        out[N + j] = (localDensity ** 2 * hesitationSlope(localDensity, p) / mass) *
+          (y[N + next] - u) + (equilibrium(localDensity, p) - u) / tau;
+      }
+    }
+    for (let sample = 0; ; sample++) {
+      const t = Math.min(sample * p.sampleEvery, p.endTime);
+      const x = state.slice(0, N), u = state.slice(N);
+      const diagnostic = measure(u, table);
+      if (!Number.isFinite(diagnostic.rms)) throw new Error("Nonfinite solution. Reduce the time step.");
+      const frame = {t, x, u, ...diagnostic};
+      if (onset === null && detectedWaves({p,u0},frame)>0) onset = frames.length;
+      frames.push(frame);
+      if (t === p.endTime) break;
+
+      const interval = Math.min(p.sampleEvery, p.endTime - t);
+      for (let step = 0; step < stride && step * dt < interval; step++) {
+        advance(interval === p.sampleEvery ? dt : Math.min(dt, interval - step * dt));
+      }
+    }
+    function advance(stepLength) {
+      // Keep the RK4 step small relative to the current following and closing times.
+      for (let remaining = stepLength; remaining > stepLength * 1e-12;) {
+        let hStep = remaining;
+        for (let j = 0; j < N; j++) {
+          const next = (j + 1) % N;
+          const gap = state[next] - state[j] + (next === 0 ? L : 0);
+          const rate = Math.max(p.hesitation, state[N + j] - state[N + next]);
+          hStep = Math.min(hStep, 0.75 * gap / rate);
+        }
+        if (!(hStep > stepLength * 1e-10)) throw new Error("Headways are too small for this numerical experiment.");
+        rkStep(hStep); remaining -= hStep;
+      }
+    }
+    function rkStep(hStep) {
+      rhs(state, ks[0]);
+      for (let s = 1; s < 4; s++) {
+        const h = s === 3 ? hStep : hStep / 2;
+        for (let i = 0; i < state.length; i++) temp[i] = state[i] + h * ks[s - 1][i];
+        rhs(temp, ks[s]);
+      }
+      for (let i = 0; i < state.length; i++) {
+        state[i] += hStep * (ks[0][i] + 2 * ks[1][i] + 2 * ks[2][i] + ks[3][i]) / 6;
+      }
+    }
+    const modes = spectrum(p);
+    const fastest = modes.reduce((a, b) => a.sigma > b.sigma ? a : b);
+    return {p, frames, modes, u0, onset, fastest};
+  }
+
+  function detectedWaves(run, frame) {
+    return frame.rms>1e-10 && frame.rms>=run.u0*run.p.onsetFraction ? frame.bands : 0;
+  }
+
+  function waveEvolution(run) {
+    const {frames, onset, p} = run, last = frames.at(-1);
+    const reference = frames[onset ?? 0];
+    const peak = Math.max(...reference.amplitudes);
+    const ranked = run.modes.filter(q => reference.amplitudes[q.m-1] > 1e-10)
+      .sort((a,b) => {
+        const diff=reference.amplitudes[b.m-1]-reference.amplitudes[a.m-1];
+        return onset===null || Math.abs(diff)<=1e-12*peak ? b.sigma-a.sigma : diff;
+      });
+    const modes = ranked.slice(0,3).map(q => q.m);
+    const count = detectedWaves(run,last);
+    if (count && last.dominant!==null && !modes.includes(last.dominant)) modes.push(last.dominant);
+    modes.sort((a,b) => a-b);
+
+    const windowSeconds = 2*p.tau;
+    let first = frames.length-1;
+    while (first > 0 && frames[first].t > last.t-windowSeconds) first--;
+    const from = frames[first].t;
+    let status;
+    if (!count) status = onset === null ? "unreached" : "faded";
+    else if (last.t-from < windowSeconds || frames.length-first < 3) status = "short";
+    else {
+      let low = Infinity, high = 0, sameCount = true;
+      for (let i=first; i<frames.length; i++) {
+        const f = frames[i];
+        if (detectedWaves(run,f) !== count) sameCount = false;
+        low = Math.min(low,f.rms); high = Math.max(high,f.rms);
+      }
+      status = !sameCount ? "changingCount" : high-low > .05*high ? "changingStrength" : "persistent";
+    }
+    return {modes, count, from, windowSeconds, status};
+  }
+
+  function fitRates(run, start, end) {
+    const selected = run.frames.filter(f => f.t >= start && f.t <= end);
+    return run.modes.map(({m}) => {
+      if (selected.length < 3) return null;
+      const values = selected.map(f => f.amplitudes[m - 1]);
+      if (values.some(a => a <= 1e-10)) return null;
+      const logs = values.map(Math.log);
+      const meanT = selected.reduce((s, f) => s + f.t, 0) / selected.length;
+      const meanY = logs.reduce((s, y) => s + y, 0) / logs.length;
+      let tt = 0, ty = 0, yy = 0;
+      selected.forEach((f, i) => {
+        const t = f.t - meanT, y = logs[i] - meanY;
+        tt += t * t; ty += t * y; yy += y * y;
+      });
+      return {slope: ty / tt, r2: yy > 0 ? Math.min(1, ty * ty / (tt * yy)) : null};
+    });
+  }
+  return {defaults, equilibrium, equilibriumSlope, hesitationSlope, spectrum, initialState, simulate, fitRates, trigTable, measure, detectedWaves, waveEvolution};
+}
+const WaveModel = createWaveModel();
+if (typeof module !== "undefined" && module.exports) module.exports = WaveModel;
+
+</script>
+<script>
+// Space-time cell averages on a fixed Eulerian road grid. The two models only share their initial data.
+function buildDensityFields(run, equilibrium, cells = 384) {
+  const {p, frames, u0} = run;
+  const dx = p.L / cells, c = p.hesitation;
+  const micro = new Float32Array(frames.length * cells), macro = new Float32Array(micro.length);
+  const brakeWeight = new Float64Array(cells), selected = new Set(p.brakedCars);
+  const row = new Float64Array(cells);
+  // Integrate the piecewise constant headway field exactly over each road cell, including the seam.
+  for (let t = 0; t < frames.length; t++) {
+    const x = frames[t].x, offset = Math.floor(x[0] / p.L) * p.L;
+    row.fill(0);
+    for (let j = 0; j < p.N; j++) {
+      const left = (x[j] - offset) / dx;
+      const right = ((j + 1 === p.N ? x[0] + p.L : x[j+1]) - offset) / dx;
+      const rho = (p.mass / dx) / (right - left);
+      for (let k = Math.floor(left); k < Math.ceil(right); k++) {
+        const weight = Math.min(right, k+1) - Math.max(left, k);
+        const bin = (k % cells + cells) % cells;
+        row[bin] += weight * rho;
+        if (t === 0 && selected.has(j)) brakeWeight[bin] += weight;
+      }
+    }
+    micro.set(row, t * cells);
+  }
+  // Conservative relaxed ARZ: Q=(rho, rho*w), F=u*Q, w=u+c*log(rho/rhoBar).
+  // Changing the reference density just adds a constant to w.
+  const density = new Float64Array(cells).fill(p.rho), z = new Float64Array(cells);
+  const rho1 = new Float64Array(cells), z1 = new Float64Array(cells);
+  const massFlux = new Float64Array(cells), zFlux = new Float64Array(cells);
+  const w = new Float64Array(cells), slopeR = new Float64Array(cells), slopeW = new Float64Array(cells);
+  for (let i = 0; i < cells; i++) z[i] = p.rho * u0 * (1 - p.brakeFraction * brakeWeight[i]);
+  macro.set(density);
+  function minmod(a, b) {
+    return a*b <= 0 ? 0 : (a > 0 ? Math.min(a,b) : Math.max(a,b));
+  }
+  function flux(r, y) {
+    for (let i = 0; i < cells; i++) w[i] = y[i] / r[i];
+    for (let i = 0; i < cells; i++) {
+      const l = i === 0 ? cells-1 : i-1, n = i+1 === cells ? 0 : i+1;
+      slopeR[i] = .5 * minmod(r[i]-r[l], r[n]-r[i]);
+      slopeW[i] = .5 * minmod(w[i]-w[l], w[n]-w[i]);
+    }
+    let maxSpeed = 0;
+    for (let i = 0; i < cells; i++) {
+      const n = i+1 === cells ? 0 : i+1;
+      const rl = r[i]+slopeR[i], rr = r[n]-slopeR[n], wl = w[i]+slopeW[i], wr = w[n]-slopeW[n];
+      const ul = wl-c*Math.log(rl/p.rho), ur = wr-c*Math.log(rr/p.rho);
+      const speed = Math.max(Math.abs(ul),Math.abs(ur),Math.abs(ul-c),Math.abs(ur-c));
+      maxSpeed = Math.max(maxSpeed,speed);
+      massFlux[i] = .5 * (ul*rl + ur*rr - speed*(rr-rl));
+      zFlux[i] = .5 * (ul*rl*wl + ur*rr*wr - speed*(rr*wr-rl*wl));
+    }
+    return maxSpeed;
+  }
+  function relax(r, y, dt) {
+    const factor = -Math.expm1(-dt / p.tau);
+    for (let i = 0; i < cells; i++) {
+      const target = r[i] * (equilibrium(r[i],p) + c*Math.log(r[i]/p.rho));
+      y[i] += factor * (target - y[i]);
+    }
+  }
+  function advance(to, from) {
+    let time = from;
+    while (time < to) {
+      const speed = flux(density,z);
+      const dt = Math.min(to-time, .35*dx/speed);
+      if (!(dt > 0 && time+dt > time)) throw new Error("The ARZ solver could not advance at this resolution.");
+      const s = dt/dx;
+      for (let i = 0; i < cells; i++) {
+        const l = i === 0 ? cells-1 : i-1;
+        rho1[i] = density[i] - s*(massFlux[i]-massFlux[l]);
+        z1[i] = z[i] - s*(zFlux[i]-zFlux[l]);
+      }
+      flux(rho1,z1);
+      for (let i = 0; i < cells; i++) {
+        const l = i === 0 ? cells-1 : i-1;
+        density[i] = .5*(density[i]+rho1[i]-s*(massFlux[i]-massFlux[l]));
+        z[i] = .5*(z[i]+z1[i]-s*(zFlux[i]-zFlux[l]));
+        if (!(density[i] > 0 && Number.isFinite(z[i]))) throw new Error("The ARZ solver lost a finite positive state.");
+      }
+      relax(density,z,dt);
+      time += dt;
+    }
+  }
+  const uniform = !selected.size || !p.brakeFraction || selected.size === p.N;
+  for (let t = 1; t < frames.length; t++) {
+    if (!uniform) advance(frames[t].t, frames[t-1].t);
+    macro.set(density,t*cells);
+  }
+  let low = p.rho, high = p.rho;
+  for (let i = 0; i < macro.length; i++) {
+    low = Math.min(low,micro[i],macro[i]); high = Math.max(high,micro[i],macro[i]);
+  }
+  // Roundoff in a spatially constant solution must not fill the entire color scale.
+  if (high-low < 1e-6*p.rho) { low = p.rho; high = p.rho; }
+  return {cells,dx,micro,macro,low,high};
+}
+if (typeof module !== "undefined" && module.exports) module.exports = buildDensityFields;
+
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let run, fits, frameIndex = 0, playing = false, previousTime = 0, animation;
+let unit = "km", worker = null, selectedCars = new Set();
+const unitsPerMetre = () => unit === "km" ? .001 : 1;
+const number = x => Number(x.toPrecision(5)).toString();
+let revision = 0, recalcTimer, activeKey = "";
+let lastSpectrum = null, comparison = null, selectedTime = 0;
+let densityImages = null, probeCell = null, historyCache = null;
+let fitKey = "";
+const distance = metres => number(metres * unitsPerMetre());
+const palette = ["#e7895a","#edac7c","#e0caa2","#ccd7b6","#8cccc0","#55baa4","#27998e"];
+function color(u) {
+  const d = u / run.u0 - 1;
+  const level = d < -.08 ? 0 : d < -.012 ? 1 : d < -.002 ? 2 : d < .002 ? 3 : d < .012 ? 4 : d < .08 ? 5 : 6;
+  return palette[level];
+}
+function surface(id) {
+  const canvas = $(id), W = canvas.clientWidth, H = canvas.clientHeight;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== Math.round(W * ratio) || canvas.height !== Math.round(H * ratio)) {
+    canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  return {ctx, W, H};
+}
+function stroke(c, x, y, xx, yy, ink, width = 1) {
+  c.beginPath(); c.strokeStyle = ink; c.lineWidth = width; c.moveTo(x, y); c.lineTo(xx, yy); c.stroke();
+}
+function dot(c, x, y, r, fill, outline) {
+  c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fillStyle = fill; c.fill();
+  if (outline) {c.strokeStyle = outline; c.lineWidth = 2; c.stroke();}
+}
+function label(c, str, x, y, align = "left", ink = "#536858", font = "11px system-ui") {
+  c.font = font; c.textAlign = align; c.fillStyle = ink; c.fillText(str, x, y);
+}
+function ring() {
+  const {ctx: c, W, H} = surface("ring"), f = run.frames[frameIndex];
+  const x = W / 2, y = H / 2, r = Math.min(W / 2 - 21, H / 2 - 20);
+  for (const offset of [-9, 9]) {
+    c.strokeStyle = "#4b6557"; c.lineWidth = 1;
+    c.beginPath(); c.arc(x, y, r + offset, 0, 2 * Math.PI); c.stroke();
+  }
+  if (run.evolution && WaveModel.detectedWaves(run,f)) {
+    const angle = position => 2*Math.PI*position/run.p.L - Math.PI/2;
+    c.strokeStyle="#ffcf71"; c.lineWidth=4; c.beginPath();
+    for (let j=0; j<run.p.N; j++) {
+      if (f.u[j]>=f.slowCut) continue;
+      const start=angle(f.x[j]), end=angle(j+1<run.p.N ? f.x[j+1] : f.x[0]+run.p.L);
+      c.moveTo(x+(r+12)*Math.cos(start),y+(r+12)*Math.sin(start));
+      c.arc(x,y,r+12,start,end);
+    }
+    c.stroke();
+  }
+  for (let i = 0; i < 60; i++) {
+    const a = i * Math.PI / 30;
+    stroke(c, x + (r - 13) * Math.cos(a), y + (r - 13) * Math.sin(a),
+      x + (r - (i % 5 === 0 ? 18 : 15)) * Math.cos(a), y + (r - (i % 5 === 0 ? 18 : 15)) * Math.sin(a), "#516e60");
+  }
+  function drawCar(j, selected) {
+    const a = 2 * Math.PI * f.x[j] / run.p.L - Math.PI / 2;
+    dot(c, x + r * Math.cos(a), y + r * Math.sin(a), selected ? 4.7 : Math.max(1, Math.min(4.2, 200 / run.p.N)),
+      color(f.u[j]), selected ? "#ffffff" : undefined);
+  }
+  for (let j = 0; j < run.p.N; j++) if (!selectedCars.has(j)) drawCar(j, false);
+  for (const j of selectedCars) drawCar(j, true);
+  label(c, f.t + " s", x, y + 4, "center", "#f5f2d9", "36px Georgia");
+  label(c, "SIMULATION TIME", x, y + 24, "center", "#bed1c3", "10px ui-monospace, monospace");
+}
+
+function pickCar(event) {
+  if (!run) return;
+  const canvas = $("ring"), box = canvas.getBoundingClientRect();
+  const x = event.clientX - box.left - box.width / 2, y = event.clientY - box.top - box.height / 2;
+  const radius = Math.min(box.width / 2 - 21, box.height / 2 - 20);
+  let bestDistance = 14, chosen = null;
+  run.frames[frameIndex].x.forEach((position, j) => {
+    const angle = 2 * Math.PI * position / run.p.L - Math.PI / 2;
+    const d = Math.hypot(x - radius * Math.cos(angle), y - radius * Math.sin(angle));
+    if (d < bestDistance) {chosen = j; bestDistance = d;}
+  });
+  if (chosen === null) return;
+  const ids = new Set($("brakedCars").value.split(",").map(v => v.trim()).filter(Boolean).map(Number));
+  if (ids.has(chosen)) ids.delete(chosen); else ids.add(chosen);
+  $("brakedCars").value = Array.from(ids).sort((a,b) => a-b).join(", ");
+  refreshSettings($("brakedCars"));
+}
+function plotWindow(W,H,windowValue) {
+  const {p,frames} = run, t = frames[frameIndex].t;
+  const duration = windowValue === "full" ? p.endTime : Math.min(Number(windowValue),p.endTime);
+  const tMin = Math.max(0,t-duration), tMax = tMin+duration;
+  const left = W<270 ? 42 : 62, right = W-(W<270 ? 12 : 19), top = 12, bottom = H-40;
+  const timeX = time => left + (right-left)*(time-tMin)/duration;
+  const positionY = position => bottom - (bottom-top)*position/p.L;
+  return {left,right,top,bottom,t,tMin,tMax,timeX,positionY};
+}
+// The final output interval may be shorter than the regular sampling interval.
+function sampleCoordinate(time) {
+  const {frames,p} = run, last = frames.length - 1;
+  if (last === 0) return 0;
+  const before = frames[last-1].t;
+  if (time <= before) return Math.max(0,time) / p.sampleEvery;
+  return last - 1 + Math.min(1,(time-before)/(frames[last].t-before));
+}
+function spaceTimeAxes(c,W,H,view,grid) {
+  const {left,right,top,bottom,tMin,tMax,timeX,positionY} = view;
+  const ticks=W<270 ? 2 : 4;
+  for (let i = 0; i <= ticks; i++) {
+    const pos=i*run.p.L/ticks, time=tMin+i*(tMax-tMin)/ticks;
+    const x=timeX(time), y=positionY(pos);
+    if (grid) {stroke(c,x,top,x,bottom,"#dde2d6"); stroke(c,left,y,right,y,"#dde2d6");}
+    label(c,number(time),x,bottom+15,"center");
+    label(c,distance(pos),left-6,y+3,"right");
+  }
+  c.save(); c.translate(W<270 ? 9 : 14,(top+bottom)/2); c.rotate(-Math.PI/2);
+  label(c,"Road position ("+unit+")",0,0,"center"); c.restore();
+  label(c,"Time (s)",(left+right)/2,H-5,"center");
+}
+function historyPlot() {
+  const {ctx:c,W,H}=surface("history"), {p,frames}=run, view=plotWindow(W,H,$("trajectoryWindow").value);
+  const {left,right,top,bottom,t,tMin,tMax,timeX,positionY}=view;
+  $("historyWindow").textContent = tMin + "–" + tMax + " s";
+  const canvas=$("history");
+  const reuse=historyCache && historyCache.run===run && historyCache.tMin===tMin && historyCache.tMax===tMax &&
+    historyCache.unit===unit && historyCache.image.width===canvas.width && historyCache.image.height===canvas.height &&
+    historyCache.last<=frameIndex;
+  let first=Math.floor(sampleCoordinate(tMin));
+  if (reuse) {
+    c.drawImage(historyCache.image,0,0,W,H);
+    first=historyCache.last;
+  } else {
+    spaceTimeAxes(c,W,H,view,true);
+  }
+  const every = Math.max(1, Math.round(p.N / 65));
+  const shown = [];
+  for (let j = 0; j < p.N; j += every) if (!selectedCars.has(j)) shown.push(j);
+  for (const j of selectedCars) shown.push(j);
+  c.save(); c.beginPath(); c.rect(left, top, right - left, bottom - top); c.clip();
+  for (let i = first + 1; i <= frameIndex; i++) {
+    const before = frames[i - 1], after = frames[i], startX = timeX(before.t), endX = timeX(after.t);
+    for (const j of shown) {
+      const x1 = ((before.x[j] % p.L) + p.L) % p.L;
+      const x2 = x1 + after.x[j] - before.x[j];
+      const ink = selectedCars.has(j) ? "#193c35" : color(after.u[j]), w = selectedCars.has(j) ? 1.7 : 1.05;
+      const turns = Math.floor(x2 / p.L);
+      for (let turn = Math.min(0, turns); turn <= Math.max(0, turns); turn++) {
+        stroke(c,startX,positionY(x1-turn*p.L),endX,positionY(x2-turn*p.L),ink,w);
+      }
+    }
+  }
+  c.restore();
+  if (tMin===0 && frames.length>1 && (!reuse || first<frameIndex)) {
+    const image=reuse ? historyCache.image : document.createElement("canvas");
+    if (!reuse) {image.width=canvas.width; image.height=canvas.height;}
+    const ctx=image.getContext("2d");
+    ctx.clearRect(0,0,image.width,image.height);
+    ctx.drawImage(canvas,0,0);
+    historyCache={run,tMin,tMax,unit,last:frameIndex,image};
+  }
+  const nowX=timeX(t);
+  stroke(c,nowX,top,nowX,bottom,"#8b432c",1.3);
+  const current=frames[frameIndex];
+  for (const j of shown) {
+    const x=(current.x[j]%p.L+p.L)%p.L, selected=selectedCars.has(j);
+    dot(c,nowX,positionY(x),selected ? 3.7 : 1.9,color(current.u[j]),selected ? "#193c35" : undefined);
+  }
+}
+const densityColors = [[247,249,226],[144,210,177],[54,157,151],[31,97,131],[34,39,85]];
+const colorTable = Array.from({length:256},(_,i) => {
+  const x=i*(densityColors.length-1)/255, k=Math.min(Math.floor(x),densityColors.length-2);
+  return densityColors[k].map((v,j)=>Math.round(v+(x-k)*(densityColors[k+1][j]-v)));
+});
+const densityTileWidth = 2048;
+function densityTiles(data,fields) {
+  const tiles=[];
+  for (let first=0; first<run.frames.length; first+=densityTileWidth) {
+    tiles.push(densityImage(data,fields,first,Math.min(densityTileWidth,run.frames.length-first)));
+  }
+  return tiles;
+}
+function densityImage(data,fields,first,width) {
+  const canvas=document.createElement("canvas");
+  canvas.width=width; canvas.height=fields.cells;
+  const ctx=canvas.getContext("2d"), image=ctx.createImageData(canvas.width,canvas.height);
+  for (let t=0; t<canvas.width; t++) {
+    for (let i=0; i<fields.cells; i++) {
+      const rho=data[(first+t)*fields.cells+i];
+      const idx=fields.high===fields.low ? 128 : Math.max(0,Math.min(255,Math.round(255*(rho-fields.low)/(fields.high-fields.low))));
+      const color=colorTable[idx], pixel=4*((fields.cells-1-i)*canvas.width+t);
+      image.data[pixel]=color[0]; image.data[pixel+1]=color[1]; image.data[pixel+2]=color[2]; image.data[pixel+3]=255;
+    }
+  }
+  ctx.putImageData(image,0,0);
+  return canvas;
+}
+const densityText = rho => number(rho / unitsPerMetre());
+function drawDensities() {
+  const fields=run.densities;
+  for (const [id,key] of [["microDensity","micro"],["macroDensity","macro"]]) {
+    const {ctx:c,W,H}=surface(id), view=plotWindow(W,H,$("densityWindow").value);
+    const {top,bottom,t,tMin,timeX,positionY}=view;
+    if (densityImages) {
+      const tiles=densityImages[key];
+      c.imageSmoothingEnabled=false;
+      function drawInterval(from,to) {
+        if (to<=from) return;
+        const start=sampleCoordinate(from)+.5, end=sampleCoordinate(to)+.5;
+        const left=timeX(from), scale=(timeX(to)-left)/(end-start);
+        for (let column=start; column<end;) {
+          const tileIndex=Math.floor(column/densityTileWidth), img=tiles[tileIndex];
+          const next=Math.min(end,(tileIndex+1)*densityTileWidth);
+          c.drawImage(img,column-tileIndex*densityTileWidth,0,next-column,img.height,
+            left+(column-start)*scale,top,(next-column)*scale,bottom-top);
+          column=next;
+        }
+      }
+      const last=run.frames.length-1;
+      if (frameIndex===last && t % run.p.sampleEvery !== 0) {
+        const split=run.frames[last-1].t;
+        drawInterval(tMin,split); drawInterval(Math.max(tMin,split),t);
+      } else drawInterval(tMin,t);
+      // Show the actual latest sample even when little history is available.
+      const x=timeX(t), img=tiles[Math.floor(frameIndex/densityTileWidth)];
+      c.drawImage(img,frameIndex%densityTileWidth,0,1,img.height,x-1.5,top,3,bottom-top);
+      if (probeCell!==null) dot(c,x,positionY((probeCell+.5)*fields.dx),3,"#fff","#843d28");
+    }
+    spaceTimeAxes(c,W,H,view,false);
+  }
+  $("densityUnits").textContent=fields ? "Density (veh/"+unit+")" : "";
+  $("densityLow").textContent=fields ? densityText(fields.low) : "";
+  $("densityHigh").textContent=fields && fields.low!==fields.high ? densityText(fields.high) : "";
+  $("densityRamp").style.background=!fields ? "none" : fields.low===fields.high ? "rgb("+colorTable[128]+")" :
+    "linear-gradient(90deg,"+densityColors.map(rgb=>"rgb("+rgb+")").join(",")+")";
+  if (!fields) $("densityProbe").textContent=run.densityError || "Computing density fields…";
+  else if (probeCell===null) $("densityProbe").textContent="Tap either map to compare both densities at the same position and time.";
+  else {
+    const sample=frameIndex*fields.cells+probeCell;
+    $("densityProbe").textContent="x = "+distance((probeCell+.5)*fields.dx)+" "+unit+" · t = "+run.frames[frameIndex].t+
+      " s · Microscopic "+densityText(fields.micro[sample])+" veh/"+unit+" · ARZ "+densityText(fields.macro[sample])+" veh/"+unit;
+  }
+}
+function selectDensityPoint(e) {
+  if (!run?.densities) return;
+  const box=e.currentTarget.getBoundingClientRect(), view=plotWindow(box.width,box.height,$("densityWindow").value);
+  const x=e.clientX-box.left, y=e.clientY-box.top;
+  if (x<view.left || x>view.right || y<view.top || y>view.bottom) return;
+  const cells=run.densities.cells;
+  probeCell=Math.min(cells-1,Math.floor(cells*(view.bottom-y)/(view.bottom-view.top)));
+  const t=view.tMin+(x-view.left)*(view.tMax-view.tMin)/(view.right-view.left);
+  stop(); frameIndex=Math.round(sampleCoordinate(t)); renderTime();
+}
+function graph() {
+  if (!run) return;
+  const {ctx: c, W, H} = surface("dispersion"), left = 58, right = W - 20, top = 22, bottom = H - 37;
+  const visible = r => $("allModes").checked ? r.modes : r.modes.slice(0, Math.max(10, r.fastest.m * 3));
+  const current = visible(run), prior = comparison ? visible(comparison) : [];
+  const physical = $("modeAxis").value === "k";
+  const axis = q => physical ? q.k / unitsPerMetre() : q.m;
+  const xmax = Math.max(axis(current.at(-1)), prior.length ? axis(prior.at(-1)) : 0);
+  const vals = [0, ...current.map(q => q.sigma), ...prior.map(q => q.sigma), ...fits.slice(0, current.length).filter(Boolean).map(f => f.slope)];
+  const low = Math.min(...vals), high = Math.max(...vals), pad = Math.max(.001, (high - low) * .09);
+  const ymin = low - pad, ymax = high + pad;
+  const X = x => left + (right - left) * x / xmax;
+  const Y = val => bottom - (bottom - top) * (val - ymin) / (ymax - ymin);
+  label(c, "Growth rate (1/s)", left, 12);
+  const raw = (ymax - ymin) / 4, pow = 10 ** Math.floor(Math.log10(raw));
+  const interval = (raw / pow < 1.5 ? 1 : raw / pow < 3 ? 2 : raw / pow < 7 ? 5 : 10) * pow;
+  for (let y = Math.ceil(ymin / interval) * interval; y <= ymax; y += interval) {
+    stroke(c, left, Y(y), right, Y(y), Math.abs(y) < 1e-10 ? "#919f92" : "#dce2d7");
+    label(c, y.toFixed(3), left - 6, Y(y) + 4, "right");
+  }
+  const ticks = W > 630 ? 8 : 4, step = physical ? xmax / ticks : Math.max(1, Math.ceil(xmax / ticks));
+  for (let i = 0; i * step <= xmax * (1 + 1e-12); i++) {
+    label(c, String(Number((i * step).toPrecision(3))), X(i * step), bottom + 16, "center");
+  }
+  function curve(modes, ink, dashed) {
+    if (!modes.length) return;
+    c.beginPath(); c.strokeStyle = ink; c.lineWidth = dashed ? 1.6 : 2;
+    c.setLineDash(dashed ? [5, 4] : []);
+    modes.forEach((q,i) => {
+      if (i === 0) c.moveTo(X(axis(q)), Y(q.sigma));
+      else c.lineTo(X(axis(q)), Y(q.sigma));
+    });
+    c.stroke(); c.setLineDash([]);
+    if (!dashed || modes.length === 1) for (const q of modes) dot(c, X(axis(q)), Y(q.sigma), 2.3, ink);
+  }
+  curve(prior, "#7d8378", true);
+  curve(current, "#177d72", false);
+  for (const q of current) if (fits[q.m-1]) dot(c, X(axis(q)), Y(fits[q.m-1].slope), 3.2, "#fdfcf6", "#ad5134");
+  label(c, physical ? "Wavenumber (rad/" + unit + ")" : "Mode number, m", (left + right) / 2, H - 4, "center");
+}
+const slowRegions = n => n+" slow region"+(n===1 ? "" : "s");
+function summarizeWaves() {
+  const {frames,evolution:e,onset}=run, last=frames.at(-1), first=frames[onset];
+  $("observed").textContent=first ? (first.dominant===null ? "Tied modes" : "m = "+first.dominant) : "Undetected";
+  $("observedNote").textContent=first ? slowRegions(first.bands)+" at "+first.t+" s" :
+    "Below threshold through "+last.t+" s";
+  $("endLabel").textContent="At end · "+last.t+" s";
+  $("endWaves").textContent=e.status==="persistent" ? e.count+" persistent wave"+(e.count===1 ? "" : "s") :
+    e.count ? slowRegions(e.count) : "None detected";
+  const window=e.from+"–"+last.t+" s";
+  const notes={
+    persistent:"Count and strength persist over "+window+".",
+    changingCount:"Count changes over "+window+".",
+    changingStrength:"Count holds, strength varies over "+window+".",
+    short:"The persistence check needs "+e.windowSeconds+" s of samples.",
+    faded:"The disturbance fell below the detection threshold.",
+    unreached:"Speed variation stayed below the detection threshold."
+  };
+  $("endNote").textContent=notes[e.status];
+}
+function renderTime() {
+  const t=run.frames[frameIndex].t;
+  $("time").value=t;
+  $("clock").textContent=t+" s";
+  if (run.frames.length>1) {
+    selectedTime=t;
+    updateFits();
+    const f=run.frames[frameIndex], count=WaveModel.detectedWaves(run,f);
+    $("waveClock").textContent="At playback · "+f.t+" s";
+    $("bands").textContent=slowRegions(count);
+    $("bandsNote").textContent=count ? (f.dominant===null ? "Several speed modes tied" : "Dominant mode m = "+f.dominant) : "Below the detection threshold";
+  }
+  ring(); historyPlot(); drawDensities();
+}
+function fitInterval() {
+  const value=$("fit").value;
+  if (value==="full") return [0,run.p.endTime];
+  const [start,end]=value.split(",").map(Number);
+  return [start,Math.min(end,run.p.endTime)];
+}
+function updateFits() {
+  if (!run || run.frames.length < 2) return;
+  const [start, end] = fitInterval();
+  const through=Math.min(end,run.frames[frameIndex].t);
+  const thirdIndex=Math.ceil(start/run.p.sampleEvery)+2;
+  const firstFitTime=run.frames[thirdIndex]?.t;
+  const enoughSamples=firstFitTime!==undefined && firstFitTime<=end;
+  const ready=enoughSamples && through>=firstFitTime;
+  const key=[start,end,ready ? through : "waiting"].join("/");
+  if (key===fitKey) return;
+  fitKey=key;
+  fits = ready ? WaveModel.fitRates(run,start,through) : run.modes.map(()=>null);
+  const {m, sigma} = run.fastest, fit = fits[m - 1];
+  const info = fit ? "fitted " + fit.slope.toFixed(5) + " 1/s (R² " + (fit.r2?.toFixed(4) ?? "undefined") + ")." : "amplitude too small to fit.";
+  const overlap = run.onset !== null && through >= run.frames[run.onset].t;
+  const measurement=ready ? "Fit over "+start+"–"+through+" s: "+info :
+    enoughSamples ? "First measured slope at "+firstFitTime+" s (three samples)." :
+    "Fewer than three samples in this fit window by "+run.p.endTime+" s.";
+  $("rateNote").textContent = "Mode " + m + " · predicted " + sigma.toFixed(5) + " 1/s. " + measurement +
+    (overlap ? " This window includes samples at or after onset." : "");
+  const initial = run.frames[0].amplitudes;
+  const seeded = run.modes.filter(q => q.sigma > 0 && initial[q.m - 1] > 1e-10)
+    .reduce((best, q) => !best || q.sigma > best.sigma ? q : best, null);
+  if (sigma > 0 && seeded?.m !== m) {
+    $("rateNote").textContent += seeded ? " The fastest growing mode seeded by this brake pattern is m = " +
+      seeded.m + "." : " This initial condition has no growing speed mode above the amplitude floor.";
+  }
+  graph();
+}
+function stop() {
+  cancelAnimationFrame(animation); playing = false;
+  $("play").textContent = "Play"; $("play").setAttribute("aria-label", "Play from selected time");
+}
+function start() {
+  if (frameIndex === run.frames.length - 1) frameIndex = 0;
+  previousTime = performance.now(); playing = true; $("play").textContent = "Pause"; $("play").setAttribute("aria-label", "Pause playback");
+  function tick(now) {
+    const steps = Math.floor((now - previousTime) / 80);
+    if (steps > 0) {
+      frameIndex = Math.min(run.frames.length - 1, frameIndex + steps);
+      previousTime += steps * 80; renderTime();
+    }
+    if (frameIndex === run.frames.length - 1) stop();
+    else animation = requestAnimationFrame(tick);
+  }
+  renderTime(); animation = requestAnimationFrame(tick);
+}
+function renderUnits() {
+  if (!run) return;
+  const {p,u0} = run, gap = p.L / p.N, fast = run.fastest;
+  $("gap").textContent = number(gap) + " m" + (unit === "km" ? " · " + distance(gap) + " km" : "");
+  const speed = u => number(u) + " m/s" + (unit === "km" ? " · " + distance(u) + " km/s" : "");
+  $("free").textContent = speed(u0);
+  $("slowed").textContent = selectedCars.size ? speed((1 - p.brakeFraction) * u0) : "No cars selected";
+  $("mass").textContent = number(p.mass) + " veh/particle";
+  $("ringScale").textContent = p.N + (p.massMode === "physical" ? " cars · " : " particles · ") + distance(p.L) + " " + unit;
+  $("predictionNote").textContent = fast.sigma > 0 ? "Wavelength " + distance(p.L / fast.m) + " " + unit : "All nonzero modes decay";
+  $("brakeHint").textContent = "Tap cars on the ring or enter IDs 0–" + (p.N-1) + ". " + selectedCars.size + " selected.";
+  const prev = comparison?.p;
+  $("comparison").textContent = prev ? "Dashed line · Previous prediction for N = " + prev.N + ", L = " +
+    distance(prev.L) + " " + unit + ", ρ̄ = " + number(prev.rho / unitsPerMetre()) + " veh/" + unit : "";
+  graph(); renderTime();
+}
+function setStatus(message, error = false) {
+  $("status").textContent = message;
+  $("status").className = error ? "error" : "";
+}
+function setPlaybackAvailable(available) {
+  for (const id of ["brake","play","time","fit","export","goEnd"]) $(id).disabled = !available;
+  $("jump").disabled = !available || run.onset === null;
+}
+function cancelCalculation() {
+  ++revision;
+  clearTimeout(recalcTimer);
+  if (worker) {worker.onmessage = null; worker.onerror = null; worker.terminate(); worker = null;}
+  $("cancel").hidden = true;
+}
+function clearWaveSummary() {
+  $("waveClock").textContent="At playback time"; $("endLabel").textContent="At end of run";
+  $("endWaves").textContent="—"; $("endNote").textContent="";
+}
+function clearRun(message) {
+  clearWaveSummary();
+  run = null; activeKey = ""; selectedCars.clear();
+  historyCache=null; densityImages=null; probeCell=null;
+  setPlaybackAvailable(false);
+  for (const id of ["prediction","observed","bands","gap","free","slowed","mass","clock"]) $(id).textContent = "—";
+  for (const id of ["predictionNote","observedNote","bandsNote","rateNote","ringScale","historyWindow","comparison"]) $(id).textContent = "";
+  $("brakeHint").textContent = "Enter valid settings to select cars on the ring.";
+  $("time").value = 0;
+  for (const id of ["ring","history","dispersion","microDensity","macroDensity"]) surface(id);
+  for (const id of ["densityUnits","densityLow","densityHigh","densityProbe"]) $(id).textContent="";
+  $("densityRamp").style.background="none";
+  setStatus(message, true);
+}
+const fieldNumber = value => Number(value.toPrecision(15)).toString();
+function linkFields(changed, committed = false) {
+  const physical = $("massMode").value === "physical", n = Number($("particles").value);
+  $("countLabel").textContent = physical ? "Number of cars" : "Number of particles";
+  $("lengthLabel").textContent = "Ring length (" + unit + ")";
+  $("densityLabel").textContent = "Mean density (veh/" + unit + ")";
+  $("holdControl").hidden = !physical;
+  $("relation").textContent = physical ? "Mean density = car count ÷ ring length. Each car represents one vehicle." :
+    "Choose the mean density. At fixed ring length, changing particle count changes the mass each particle represents.";
+  $("densityFeedback").textContent = "";
+  if (!physical) return;
+  const length = $("length"), density = $("density");
+  if (changed === density) {
+    const requested = Number(density.value);
+    if ($("densityHold").value === "count") {
+      length.value = Number.isSafeInteger(n) && n >= 2 && requested > 0 ? fieldNumber(n / requested) : "";
+    } else if (requested > 0 && Number(length.value) > 0) {
+      const count = Math.max(2, Math.round(requested * Number(length.value)));
+      if (!Number.isSafeInteger(count)) throw new Error("The requested car count is too large.");
+      $("particles").value = String(count);
+      const realized = count / Number(length.value);
+      if (Math.abs(realized - requested) > 1e-12 * realized) {
+        $("densityFeedback").textContent = count + " whole cars give " + fieldNumber(realized) + " veh/" + unit +
+          " on this ring (requested " + fieldNumber(requested) + ").";
+      }
+      if (committed) density.value = fieldNumber(realized);
+    } else {
+      throw new Error("Enter a positive ring length and mean density.");
+    }
+  } else {
+    density.value = Number.isInteger(n) && n >= 2 && Number(length.value) > 0 ? fieldNumber(n / Number(length.value)) : "";
+  }
+}
+function switchUnit() {
+  const newUnit = $("unit").value;
+  if (unit === newUnit) return;
+  const factor = newUnit === "km" ? .001 : 1;
+  const length = $("length"), density = $("density");
+  if (length.value) length.value = fieldNumber(Number(length.value) * factor / unitsPerMetre());
+  if (density.value) density.value = fieldNumber(Number(density.value) * unitsPerMetre() / factor);
+  unit = newUnit;
+  linkFields(); renderUnits();
+}
+function previewExperiment(settings) {
+  clearWaveSummary();
+  const {p, u0, state} = WaveModel.initialState(settings), modes = WaveModel.spectrum(p);
+  const fastest = modes.reduce((a,b) => a.sigma >= b.sigma ? a : b);
+  if (lastSpectrum) {
+    const prev = lastSpectrum.p;
+    if (p.N !== prev.N || p.L !== prev.L || p.rho !== prev.rho) comparison = lastSpectrum;
+    else if (p.brakeFraction !== prev.brakeFraction || String(p.brakedCars) !== String(prev.brakedCars)) comparison = null;
+  }
+  run = {p,u0,modes,fastest,onset:null,frames:[{t:0,x:state.subarray(0,p.N),u:state.subarray(p.N)}]};
+  historyCache=null; densityImages=null; probeCell=null;
+  selectedCars = new Set(p.brakedCars); frameIndex = 0; fits = modes.map(() => null);
+  fitKey="";
+  $("prediction").textContent = fastest.sigma > 0 ? "m = " + fastest.m : "None";
+  for (const id of ["observed","bands"]) $(id).textContent = "…";
+  for (const id of ["observedNote","bandsNote","rateNote"]) $(id).textContent = "";
+  $("brake").textContent = !selectedCars.size || p.brakeFraction===0 ? "Run uniform flow" :
+    selectedCars.size===1 ? "Brake one car" : "Brake "+selectedCars.size+" cars";
+  $("time").max=p.endTime; $("time").step=p.endTime % p.sampleEvery === 0 ? p.sampleEvery : "any";
+  setPlaybackAvailable(false); renderUnits();
+  setStatus("Updating trajectories and measured growth rates…");
+}
+function finishExperiment(result) {
+  run = result;
+  run.evolution = WaveModel.waveEvolution(run);
+  summarizeWaves();
+  if (run.densities) densityImages={micro:densityTiles(run.densities.micro,run.densities),macro:densityTiles(run.densities.macro,run.densities)};
+  lastSpectrum = {p:run.p, modes:run.modes, fastest:run.fastest};
+  frameIndex = Math.round(sampleCoordinate(selectedTime));
+  const fitSelect=$("fit");
+  for (const option of fitSelect.options) {
+    if (option.value==="full") continue;
+    const [start,end]=option.value.split(",").map(Number);
+    const through=Math.min(end,run.p.endTime);
+    option.disabled=!(run.frames[Math.ceil(start/run.p.sampleEvery)+2]?.t <= through);
+    option.textContent=start+"–"+(option.disabled ? end : through)+" s";
+  }
+  if (fitSelect.selectedOptions[0].disabled) fitSelect.value="full";
+  setPlaybackAvailable(true); renderUnits(); setStatus("");
+}
+function computeExperiment(model,settings) {
+  const result=model.simulate(settings);
+  try {result.densities=buildDensityFields(result,model.equilibrium);}
+  catch (err) {result.densityError=err.message;}
+  return result;
+}
+function simulateSettings(settings, version) {
+  if (version !== revision) return;
+  const success = result => {
+    if (version !== revision) return;
+    cancelCalculation(); finishExperiment(result);
+  };
+  const fail = message => {
+    if (version !== revision) return;
+    cancelCalculation(); clearRun(message);
+  };
+  function fallback(message) {
+    if (version!==revision) return;
+    if (settings.N>192 || settings.L/settings.N<5) {fail(message);return;}
+    try {success(computeExperiment(WaveModel,settings));} catch (err) {fail(err.message);}
+  }
+  if (typeof Worker === "undefined") {fallback("This run needs a browser with background worker support."); return;}
+  let url;
+  try {
+    const source = [createWaveModel,buildDensityFields,computeExperiment].map(f=>f.toString()).join("\n")+
+      "\nself.onmessage = e => {try {const r = computeExperiment(createWaveModel(),e.data);" +
+      "const buffers = r.frames.flatMap(f => [f.x.buffer, f.u.buffer, ...(f.amplitudes.buffer ? [f.amplitudes.buffer] : [])]);" +
+      "if(r.densities) buffers.push(r.densities.micro.buffer,r.densities.macro.buffer);" +
+      "self.postMessage({run:r}, buffers);} catch (err) {self.postMessage({error:err.message});}}";
+    url = URL.createObjectURL(new Blob([source], {type:"text/javascript"}));
+    worker = new Worker(url);
+    worker.onmessage = e => e.data.error ? fail(e.data.error) : success(e.data.run);
+    worker.onerror = e => fallback(e.message || "The simulation could not finish.");
+    worker.postMessage(settings); $("cancel").hidden = false;
+  } catch (err) {fallback(err.message);}
+  finally {if (url) URL.revokeObjectURL(url);}
+}
+function refreshSettings(changed, immediate = false, committed = false) {
+  try {
+    linkFields(changed, committed);
+    const N = Number($("particles").value), L = Number($("length").value) / unitsPerMetre();
+    const massMode = $("massMode").value;
+    const rho = massMode === "physical" ? N/L : Number($("density").value) * unitsPerMetre();
+    const ids = $("brakedCars").value.trim();
+    if (ids && !/^\d+(?:\s*,\s*\d+)*\s*,?$/.test(ids)) throw new Error("Separate whole car IDs with commas.");
+    let brakedCars = ids.split(",").map(s => s.trim()).filter(Boolean).map(Number);
+    const countEdited = changed === $("particles") || (changed === $("density") && massMode === "physical" && $("densityHold").value === "length");
+    if (countEdited && N >= 2 && Number.isSafeInteger(N) && brakedCars.some(id => id >= N)) {
+      const removed = brakedCars.filter(id => id >= N);
+      brakedCars = brakedCars.filter(id => id < N);
+      if (committed) {
+        $("brakedCars").value = brakedCars.join(", ");
+        $("densityFeedback").textContent += " Removed brake IDs outside the new car count: " + removed.join(", ") + ".";
+      }
+    }
+    if ($("reduction").value === "") throw new Error("Enter a speed reduction between 0% and 100%.");
+    const endTime=Number($("endTime").value);
+    if (!Number.isFinite(endTime) || endTime<=0) throw new Error("Enter an end time greater than zero seconds.");
+    const frameCount=Math.ceil(endTime/WaveModel.defaults.sampleEvery)+1;
+    // Include both floating-point density fields and their RGBA canvas copies.
+    if (frameCount*(N*20+384*16)>192*1024**2) throw new Error("This run exceeds the browser memory budget. Shorten the end time or choose fewer cars.");
+    const settings = {N,L,rho,massMode,brakedCars,endTime,brakeFraction:Number($("reduction").value)/100};
+    const key = JSON.stringify(settings);
+    if (activeKey === key) return;
+    stop(); cancelCalculation(); previewExperiment(settings); activeKey = key;
+    const version = revision;
+    if (immediate) simulateSettings(settings,version);
+    else recalcTimer = setTimeout(() => simulateSettings(settings,version),160);
+  } catch (err) {
+    stop(); cancelCalculation(); clearRun(err.message);
+  }
+}
+function csv() {
+  const [fitStart, fitEnd] = fitInterval();
+  const fullFits=WaveModel.fitRates(run,fitStart,fitEnd);
+  const params = Object.keys(run.p);
+  const columns = ["time_s","mode","k_rad_per_m","predicted_per_s","amplitude_m_per_s","fit_start_s","fit_end_s",
+    "fitted_per_s","r_squared","speed_std_m_per_s","dominant_mode","slow_regions","onset_sample",...params];
+  const config = params.map(key => key === "brakedCars" ? run.p.brakedCars.join(" ") : run.p[key]).join(",");
+  const chunks = [columns.join(",") + "\n"];
+  run.frames.forEach((f, i) => {
+    const rows = run.modes.map(({m,k,sigma}, j) => [f.t,m,k,sigma,f.amplitudes[j],fitStart,fitEnd,
+      fullFits[j]?.slope,fullFits[j]?.r2,f.rms,f.dominant,f.bands,i === run.onset ? 1 : 0,config].join(","));
+    chunks.push(new Blob([rows.join("\n") + "\n"]));
+  });
+  const url = URL.createObjectURL(new Blob(chunks, {type:"text/csv;charset=utf-8"}));
+  const a = document.createElement("a"); a.href = url; a.download = "ring-N" + run.p.N + "-rho" + run.p.rho + ".csv";
+  a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+$("brake").onclick = () => {stop(); frameIndex = 0; start();};
+$("play").onclick = () => playing ? stop() : start();
+$("time").oninput = () => {stop(); frameIndex = Math.round(sampleCoordinate(Number($("time").value))); renderTime();};
+$("time").onkeydown = e => {
+  const offset={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];
+  if (!offset || !run || $("time").disabled) return;
+  e.preventDefault(); stop();
+  frameIndex=Math.max(0,Math.min(run.frames.length-1,frameIndex+offset)); renderTime();
+};
+$("jump").onclick = () => {if (run.onset !== null) {stop(); frameIndex = run.onset; renderTime();}};
+$("goEnd").onclick = () => {stop(); frameIndex=run.frames.length-1; renderTime();};
+$("setup").onsubmit = e => {e.preventDefault(); refreshSettings(document.activeElement, false, true);};
+function editSettings(e) {
+  if (e.target === $("unit")) switchUnit();
+  else refreshSettings(e.target, false, e.type === "change");
+}
+$("setup").oninput = editSettings;
+$("setup").onchange = editSettings;
+$("cancel").onclick = () => {
+  cancelCalculation(); clearRun("Calculation cancelled. Edit a value or press Enter in a field to recalculate.");
+};
+$("modeAxis").onchange = graph; $("ring").onclick = pickCar;
+$("trajectoryWindow").onchange=()=>{if(run) historyPlot();};
+$("densityWindow").onchange=()=>{if(run) drawDensities();};
+$("microDensity").onclick=selectDensityPoint; $("macroDensity").onclick=selectDensityPoint;
+$("fit").onchange = updateFits; $("allModes").onchange = graph; $("export").onclick = csv;
+window.addEventListener("resize", () => {if (run) {renderTime(); graph();}});
+refreshSettings(null, true);
+
+</script>
+</body></html>

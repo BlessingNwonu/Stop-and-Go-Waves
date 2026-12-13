@@ -4,7 +4,7 @@ An interactive ring-road experiment for comparing wave selection in a relaxed fo
 
 ## Run the experiment
 
-Open **index.html** in a browser. The app runs offline with no installation. The ring opens at time zero with 108 physical cars on 2 km of road (54 cars/km). Set **End time (s)** to the duration you want. The default is 720 s. Integer and decimal seconds are accepted. Edit the length, count, mean density, braked IDs or brake strength. Valid edits immediately update the initial ring, spacing, speeds and linear prediction. The trajectory and modal measurements refresh after a short typing pause. Changing display units preserves the current experiment and playback time. Enter a time on the slider or choose **Go to onset** to inspect the same instant in both views. Press **Brake one car** to replay the initial brake. Trajectories and densities build up to the ring clock. The trajectory view starts with a 120 s window. Both density maps start with the full run. Their window can be adjusted independently of the trajectories. The CSV uses SI distances and seconds. Use **Export CSV** for the full sampled modal history and fitted rates.
+For GitHub Pages, upload the self-contained **index.html** to the same repository folder as the existing site entry. Open **index.html** in a browser to run the same version offline. The app runs offline with no installation. The ring opens at time zero with 108 physical cars on 2 km of road (54 cars/km). Set **End time (s)** to the duration you want. The default is 720 s. Integer and decimal seconds are accepted. Edit the length, count, mean density, braked IDs or brake strength. Valid edits immediately update the initial ring, spacing, speeds and linear prediction. The trajectory and modal measurements refresh after a short typing pause. Changing display units preserves the current experiment and playback time. Enter a time on the slider or choose **Go to onset** to inspect the same instant in both views. Press **Brake one car** to replay the initial brake. Trajectories and densities build up to the ring clock. The trajectory view starts with a 120 s window. Both density maps start with the full run. Their window can be adjusted independently of the trajectories. The CSV uses SI distances and seconds. Use **Export CSV** for the full sampled modal history and fitted rates.
 
 With **Fixed-density refinement** selected, choose 54 vehicles/km and run N = 30, 70 and 150 at the same mean density, road length and brake fraction. Then select 18 vehicles/km as a stable control. Each particle represents mass κ = ρ̄L/N. Changing N at fixed density changes the resolution of the same total mass. The single-particle perturbation also narrows in physical space as N increases. A comparison of onset times across N therefore includes a change in initial perturbation width.
 
@@ -87,6 +87,8 @@ node --test
 ```
 
 Each run executes in a cancellable browser worker when available. The code estimates the required output memory before allocating the sampled history. For larger N it uses Bluestein’s FFT on the actual particle grid, including odd N.
+
+For development, edit the HTML in `simulator.template.html` and the JavaScript and CSS in their source files. Run `node scripts/build-pages.cjs` to regenerate the deployable `index.html` before testing and publishing.
 
 The tests cover the finite-N stability inequality, a manufactured sinusoid and the periodic counting rule, uniform flow, time-step refinement, and every preset. A browser can run the experiment without Node.
 
