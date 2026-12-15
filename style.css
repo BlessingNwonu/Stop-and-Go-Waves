@@ -37,3 +37,76 @@
 .rate-comparison dt{font-size:13px;color:var(--muted)}
 .rate-comparison dd{margin:2px 0 0;font-weight:650;font-size:clamp(16px,2vw,20px);font-variant-numeric:tabular-nums}
 @media(max-width:760px){.wave-metrics{grid-template-columns:1fr 1fr}.wave-metrics>div:nth-child(even){border-right:0}.wave-metrics>div:nth-child(-n+2){border-bottom:1px solid var(--line)}.darkfoot{flex-wrap:wrap}.transport .jump{margin-left:0}}
+
+/* The experiment form sits alongside the original charts and their controls. */
+.workspace { display:grid; grid-template-columns:clamp(260px,22vw,310px) minmax(0,1fr); align-items:start; gap:18px; }
+.experiment-pane, .results { min-width:0; }
+.results { container-type:inline-size; }
+.experiment-pane .setup { margin:0; }
+.experiment-pane h2 { margin:2px 0 14px; }
+.experiment-pane .regime { display:grid; gap:8px; }
+.experiment-pane .regime label { min-width:0; }
+.experiment-pane .fields, .experiment-pane .initial { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.experiment-pane .fields>label, .experiment-pane .initial label { width:auto; min-width:0; }
+.experiment-pane input, .experiment-pane select { min-width:0; }
+.results>.readings { margin:0 0 16px; padding:12px 16px; border:1px solid var(--line); border-radius:12px; background:#eff2e8; }
+@media (min-width:820px) {
+  .top, main { width:min(1498px,calc(100% - 48px)); }
+  .experiment-pane { position:sticky; top:12px; max-height:calc(100vh - 24px); overflow-y:auto; }
+}
+@media (max-width:819px) {
+  .workspace { grid-template-columns:minmax(0,1fr); gap:14px; }
+}
+@container (max-width:740px) {
+  .visuals { grid-template-columns:minmax(0,1fr); }
+  .transport, .darkfoot { flex-wrap:wrap; }
+  .transport .timeline { order:2; flex-basis:75%; padding-left:0; }
+  .transport output { order:3; }
+  .readings, .wave-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .wave-metrics>div:nth-child(even) { border-right:0; }
+  .wave-metrics>div:nth-child(-n+2) { border-bottom:1px solid var(--line); }
+}
+
+/* Three views of the same ring-road experiment. */
+.top { height:auto; min-height:58px; flex-wrap:wrap; gap:4px 24px; }
+.lab-tabs { display:flex; flex-wrap:wrap; gap:2px 12px; }
+.lab-tabs button { background:none; color:var(--muted); border:0; border-bottom:3px solid transparent; border-radius:0; padding:16px 6px 13px; font-size:14px; }
+.lab-tabs button[aria-selected="true"] { color:var(--ink); border-color:var(--teal); }
+.lab-tabs button:hover { background:#ecf0e7; }
+[role="tabpanel"][hidden], #refineResults[hidden] { display:none; }
+[role="tabpanel"] { margin-bottom:32px; }
+#methods p { max-width:88ch; margin:0 0 15px; color:var(--muted); }
+.convergence-settings, .comparison-settings { display:grid; gap:14px; }
+.comparison-settings { grid-template-columns:minmax(0,1fr); padding:18px 20px; border:1px solid var(--line); border-radius:12px; background:#eff2e8; }
+.comparison-settings h2 { margin:0 0 8px; }
+.comparison-settings p { margin-top:6px; color:var(--muted); font-size:14px; }
+.compare-progress { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.compare-progress p { margin:0; }
+.compare-progress:has(p:empty):has(button[hidden]), #viscStatus:empty,
+#convergence:has(#refineFields[hidden]) #viscSettings { display:none; }
+.comparison-settings input, .comparison-settings select { width:100%; }
+.comparison-settings input { display:block; margin-top:4px; padding:9px; font:inherit; color:var(--ink); background:#fffefa; border:1px solid #bac4b7; border-radius:6px; }
+.density-map-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.density-map-grid canvas { height:215px; }
+.density-map-grid .panelhead { padding-bottom:4px; }
+#refineKey { margin:10px 0 14px; }
+#refineKey[hidden] { display:none; }
+#refineRamp { width:120px; height:9px; border-radius:6px; }
+@container(min-width:1060px) { .density-map-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media(max-width:760px) {
+  .top { padding-top:10px; }
+  .lab-tabs { gap:0 7px; }
+  .lab-tabs button { font-size:13px; padding:10px 2px; }
+}
+@container(max-width:550px) { .density-map-grid { grid-template-columns:minmax(0,1fr); } }
+#convergence [hidden] { display:none; }
+.spectrum-card { margin:20px 0; }
+#refineResults > .spectrum-card { margin-top:0; }
+.spectrum-card .panelhead { flex-wrap:wrap; }
+.spectrum-card .chartlegend { padding-top:8px; gap:7px 16px; }
+.spectrum-card canvas { height:265px; }
+.spectrum-card .chartlegend i { width:20px; height:0; border-top:3px solid; }
+.map-heading { margin:20px 0 6px; }
+.viscosity-section { margin-top:32px; }
+#viscStatus { color:var(--muted); margin-top:10px; }
+@container(min-width:800px) { #viscMaps { grid-template-columns:repeat(3,minmax(0,1fr)); } }

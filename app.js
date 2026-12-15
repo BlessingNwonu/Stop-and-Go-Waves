@@ -1,7 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 let run, fits, frameIndex = 0, playing = false, previousTime = 0, animation;
-let unit = "km", worker = null, selectedCars = new Set();
+let unit = $("unit").value, worker = null, selectedCars = new Set();
 const unitsPerMetre = () => unit === "km" ? .001 : 1;
 const number = x => Number(x.toPrecision(5)).toString();
 let revision = 0, recalcTimer, activeKey = "";
@@ -104,11 +104,11 @@ function sampleCoordinate(time) {
   if (time <= before) return Math.max(0,time) / p.sampleEvery;
   return last - 1 + Math.min(1,(time-before)/(frames[last].t-before));
 }
-function spaceTimeAxes(c,W,H,view,grid) {
+function spaceTimeAxes(c,W,H,view,grid,roadLength=run.p.L) {
   const {left,right,top,bottom,tMin,tMax,timeX,positionY} = view;
   const ticks=W<270 ? 2 : 4;
   for (let i = 0; i <= ticks; i++) {
-    const pos=i*run.p.L/ticks, time=tMin+i*(tMax-tMin)/ticks;
+    const pos=i*roadLength/ticks, time=tMin+i*(tMax-tMin)/ticks;
     const x=timeX(time), y=positionY(pos);
     if (grid) {stroke(c,x,top,x,bottom,"#dde2d6"); stroke(c,left,y,right,y,"#dde2d6");}
     label(c,number(time),x,bottom+15,"center");
@@ -266,7 +266,7 @@ function selectDensityPoint(e) {
   stop(); frameIndex=Math.round(sampleCoordinate(t)); renderTime();
 }
 function graph() {
-  if (!run) return;
+  if (!run || $("simulator").hidden) return;
   const {ctx: c, W, H} = surface("dispersion"), left = 58, right = W - 20, top = 22, bottom = H - 37;
   const visible = r => $("allModes").checked ? r.modes : r.modes.slice(0, Math.max(10, r.fastest.m * 3));
   const current = visible(run), prior = comparison ? visible(comparison) : [];
@@ -337,7 +337,7 @@ function renderTime() {
     $("bands").textContent=slowRegions(count);
     $("bandsNote").textContent=count ? (f.dominant===null ? "Several speed modes tied" : "Dominant mode m = "+f.dominant) : "Below the detection threshold";
   }
-  ring(); historyPlot(); drawDensities();
+  if (!$("simulator").hidden) {ring(); historyPlot(); drawDensities();}
 }
 function fitInterval() {
   const value=$("fit").value;
@@ -574,7 +574,7 @@ function simulateSettings(settings, version) {
   if (typeof Worker === "undefined") {fallback("This run needs a browser with background worker support."); return;}
   let url;
   try {
-    const source = [createWaveModel,buildDensityFields,computeExperiment].map(f=>f.toString()).join("\n")+
+    const source = [createWaveModel,reconstructDensity,solveArzDensity,buildDensityFields,computeExperiment].map(f=>f.toString()).join("\n")+
       "\nself.onmessage = e => {try {const r = computeExperiment(createWaveModel(),e.data);" +
       "const buffers = r.frames.flatMap(f => [f.x.buffer, f.u.buffer, ...(f.amplitudes.buffer ? [f.amplitudes.buffer] : [])]);" +
       "if(r.densities) buffers.push(r.densities.micro.buffer,r.densities.macro.buffer);" +
@@ -667,3 +667,391 @@ $("microDensity").onclick=selectDensityPoint; $("macroDensity").onclick=selectDe
 $("fit").onchange = updateFits; $("allModes").onchange = graph; $("export").onclick = csv;
 window.addEventListener("resize", () => {if (run) {renderTime(); graph();}});
 refreshSettings(null, true);
+
+const tabPanels = ["simulator","convergence","methods"];
+let refinement = null, refinementKey = "";
+
+let viscosity = null, viscosityWorker = null;
+const curveColors = ["#087c74","#b6512c","#5558a3","#9b7215","#b04578","#366998","#71873d"];
+const particleLabel = n => "N = "+n.toLocaleString("en-US");
+
+function createMapPanels(prefix,names) {
+  $(prefix+"Maps").innerHTML = names.map((name,i)=>'<section class="light card"><div class="panelhead"><h3>'+
+    name+'</h3></div><canvas role="img" id="'+prefix+'Map'+i+'" aria-label="'+name+
+    ' density, time on the horizontal axis and road position on the vertical axis"></canvas></section>').join("");
+}
+function densityMap(density) {
+  let min=Infinity, max=-Infinity;
+  for (const rho of density) {min=Math.min(min,rho); max=Math.max(max,rho);}
+  return {density,min,max};
+}
+function plotModes(limit) {
+  // Keep every low mode, then sample exact integer modes across very long spectra.
+  const modes=Array.from({length:Math.min(100,limit)},(_,i)=>i+1);
+  const extra=Math.min(500,limit-modes.length);
+  for (let j=1;j<=extra;j++) modes.push(100+Math.round((limit-100)*j/extra));
+  return modes;
+}
+function drawGrowth(prefix) {
+  if (!refinement || $("convergence").hidden) return;
+  const all = prefix==="refine", {settings:p,counts} = refinement;
+  if (!all && !viscosity) return;
+  const ns = all ? counts : [Number($("viscCount").value)];
+  const highest = Math.floor(ns.at(-1)/2);
+  const range = $(prefix+"Range").value;
+  const limit = range==="all" ? highest : Math.min(Number(range),highest);
+  const kMax = 2*Math.PI*limit/p.L;
+  const curves = ns.map((N,i)=>({
+    name:particleLabel(N),ink:all ? curveColors[i] : "#173d35",dash:!all,
+    points:WaveModel.spectrum({...p,N,massMode:"fixedDensity"},plotModes(Math.min(limit,Math.floor(N/2))))
+  }));
+  const modes = plotModes(limit);
+  (all ? [0] : viscosity.values).forEach((nu,i)=>{
+    curves.push({name:all ? "ARZ" : "ν = "+nu,ink:all ? "#173d35" : curveColors[i],dash:all,
+      points:modes.map(m=>{const k=2*Math.PI*m/p.L; return {k,sigma:WaveModel.arzGrowth(p,k,nu)};})});
+  });
+  $(prefix+"Legend").innerHTML=curves.map(v=>'<span><i style="border-color:'+v.ink+
+    ';border-top-style:'+(v.dash ? 'dashed' : 'solid')+'"></i>'+v.name+'</span>').join("");
+  const {ctx:c,W,H}=surface(prefix+"Growth");
+  if (!W || !H) return;
+  let low=0,high=0;
+  for (const curve of curves) for (const {sigma} of curve.points) {
+    low=Math.min(low,sigma); high=Math.max(high,sigma);
+  }
+  const pad=Math.max(1e-10,(high-low)*.06);
+  low-=pad; high+=pad;
+  const left=W<440 ? 69 : 80, right=W-24, top=15, bottom=H-44;
+  const xx=k=>left+(right-left)*k/kMax, yy=a=>bottom-(bottom-top)*(a-low)/(high-low);
+  const tick=v=>Number(v.toPrecision(3)).toString(), steps=W<440 ? 3 : 5;
+  for (let j=0;j<=steps;j++) {
+    const k=kMax*j/steps, x=xx(k);
+    stroke(c,x,top,x,bottom,"#e0e4db");
+    label(c,tick(k/unitsPerMetre()),x,bottom+16,"center");
+  }
+  for (let j=0;j<=4;j++) {
+    const v=low+(high-low)*j/4, y=yy(v);
+    stroke(c,left,y,right,y,"#e0e4db"); label(c,tick(v),left-7,y+4,"right");
+  }
+  stroke(c,left,yy(0),right,yy(0),"#728273",1.2);
+  label(c,"Wavenumber (rad/"+unit+")",(left+right)/2,H-7,"center");
+  c.save(); c.translate(13,(top+bottom)/2); c.rotate(-Math.PI/2);
+  label(c,"Growth rate (s⁻¹)",0,0,"center"); c.restore();
+  for (const curve of curves) {
+    c.strokeStyle=curve.ink; c.lineWidth=curve.dash ? 2.5 : 1.8;
+    c.setLineDash(curve.dash ? [7,4] : []); c.beginPath(); c.moveTo(xx(0),yy(0));
+    for (const point of curve.points) c.lineTo(xx(point.k),yy(point.sigma));
+    c.stroke(); c.setLineDash([]);
+  }
+}
+function drawViscousMaps() {
+  if (!viscosity || !refinement?.times) return;
+  const index=refinement.counts.indexOf(Number($("viscCount").value));
+  drawMapSet({...refinement,maps:[refinement.maps[index],...viscosity.maps]},"visc");
+}
+function drawRefinement() {
+  drawGrowth("refine"); drawMapSet(refinement,"refine");
+  drawGrowth("visc"); drawViscousMaps();
+}
+function resetViscosity() {
+  if (viscosityWorker) viscosityWorker.terminate();
+  viscosityWorker=null; viscosity=null;
+  $("viscResults").hidden=true; $("viscStatus").textContent="";
+}
+function computeViscousMaps({settings,cells,times,values},emit) {
+  const model=createWaveModel(), weights=projectBrake(settings,cells), u0=model.equilibrium(settings.rho,settings);
+  for (const [index,nu] of values.entries()) {
+    emit({status:"Computing viscous ARZ density for ν = "+nu+" m²…"});
+    emit({index,density:solveArzDensity(settings,u0,times,model.equilibrium,weights,nu)});
+  }
+}
+function updateViscosity() {
+  if (!refinement) return;
+  const entries=$("viscValues").value.trim().split(/[,\s]+/), values=entries.map(Number);
+  if (values.length!==5 || entries.includes("") || values.some(v=>!Number.isFinite(v) || v<0) || new Set(values).size!==5) {
+    resetViscosity(); $("viscStatus").textContent="Enter five distinct, finite, nonnegative values for ν in m²."; return;
+  }
+  const key=JSON.stringify(values);
+  if (viscosity?.key!==key) {
+    resetViscosity();
+    viscosity={key,values,maps:values.map(()=>({})),started:false};
+  }
+  const N=Number($("viscCount").value);
+  if (viscosity.count!==N) {
+    viscosity.count=N;
+    createMapPanels("visc",["Microscopic · "+particleLabel(N),...values.map(nu=>"Viscous ARZ · ν = "+nu+" m²")]);
+  }
+  $("viscResults").hidden=false;
+  drawGrowth("visc"); drawViscousMaps();
+  if (!refinement.times || viscosity.started) return;
+  viscosity.started=true;
+  const {settings,cells,times}=refinement;
+  let url;
+  function fail(message) {
+    if (viscosityWorker) viscosityWorker.terminate();
+    viscosityWorker=null; viscosity.started=false;
+    $("viscStatus").textContent=message+" Edit a viscosity value to recalculate.";
+  }
+  try {
+    const source=[createWaveModel,projectBrake,solveArzDensity,computeViscousMaps].map(f=>f.toString()).join("\n")+
+      '\nself.onmessage=({data})=>{try {computeViscousMaps(data,part=>self.postMessage(part,part.density ? [part.density.buffer] : []));'+
+      'self.postMessage({done:true});} catch(e) {self.postMessage({error:e.message});}}';
+    url=URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
+    const job=new Worker(url); viscosityWorker=job;
+    job.onmessage=({data})=>{
+      if (job!==viscosityWorker) return;
+      if (data.error) {fail(data.error); return;}
+      if (data.done) {job.terminate(); viscosityWorker=null; $("viscStatus").textContent=""; return;}
+      if (data.status) {$("viscStatus").textContent=data.status; return;}
+      viscosity.maps[data.index]=densityMap(data.density); drawViscousMaps();
+    };
+    job.onerror=e=>{if (job===viscosityWorker) fail(e.message || "The viscous solver stopped.");};
+    job.postMessage({settings,cells,times,values});
+  } catch (err) {fail(err.message);}
+  finally {if (url) URL.revokeObjectURL(url);}
+}
+$("viscValues").onchange=updateViscosity; $("viscCount").onchange=updateViscosity;
+$("refineRange").onchange=()=>drawGrowth("refine"); $("viscRange").onchange=()=>drawGrowth("visc");
+
+function drawMapSet(data,prefix) {
+  if (!data || $("convergence").hidden || !data.times) return;
+  const {times,L,cells,rho,maps} = data, end = times.at(-1);
+  const low = Math.min(rho,...maps.map(map=>map.min ?? rho));
+  const high = Math.max(rho,...maps.map(map=>map.max ?? rho));
+  const uniform = high-low < rho*1e-6;
+  const scale = {cells,low:uniform ? rho : low,high:uniform ? rho : high};
+  $(prefix+"Key").hidden = !maps.some(m=>m.density);
+  $(prefix+"Units").textContent = "Density (veh/"+unit+")";
+  $(prefix+"Low").textContent = densityText(scale.low);
+  $(prefix+"High").textContent = uniform ? "" : densityText(high);
+  $(prefix+"Ramp").style.background = uniform ? "rgb("+colorTable[128]+")" :
+    "linear-gradient(90deg,"+densityColors.map(rgb=>"rgb("+rgb+")").join(",")+")";
+  for (const [i,map] of maps.entries()) {
+    const {ctx:c,W,H} = surface(prefix+"Map"+i);
+    if (!W || !H) continue;
+    const left=W<310 ? 45 : 57, right=W-20, top=12, bottom=H-40;
+    const timeX = t=>left+(right-left)*t/end;
+    const positionY = x=>bottom-(bottom-top)*x/L;
+    if (map.density) {
+      const received=map.received ?? times.length;
+      if (!map.image || map.low!==scale.low || map.high!==scale.high) {
+        map.image = densityImage(map.density,scale,0,received);
+        map.low = scale.low; map.high = scale.high;
+      }
+      c.imageSmoothingEnabled=false;
+      // Draw only the computed interval. A shorter final step has its own width.
+      const last=received-1;
+      if (!last) c.drawImage(map.image,left,top,1,bottom-top);
+      else {
+        const split=times[last-1];
+        if (last>1) c.drawImage(map.image,.5,0,last-1,cells,left,top,timeX(split)-left,bottom-top);
+        c.drawImage(map.image,last-.5,0,1,cells,timeX(split),top,timeX(times[last])-timeX(split),bottom-top);
+      }
+    } else label(c,"Waiting for calculation…",(left+right)/2,(top+bottom)/2,"center");
+    spaceTimeAxes(c,W,H,{left,right,top,bottom,tMin:0,tMax:end,timeX,positionY},false,L);
+  }
+}
+// Saved fields are returned only for the physical experiment and output times
+// used to produce them. Custom brake footprints run the particle model.
+async function presetParticleField(settings,N,cells,times) {
+  if (N!==10000 || settings.N!==108 || settings.brakedCars.length!==1 || settings.brakedCars[0]!==0 ||
+      settings.L!==2000 || settings.rho!==.054 || settings.tau!==30 || settings.freeSpeed!==30 ||
+      settings.criticalDensity!==.05 || settings.transitionWidth!==.012 || settings.hesitation!==13 ||
+      settings.brakeFraction!==.02 || settings.dt!==.2 || settings.sampleEvery!==2 ||
+      times.at(-1)>3000 || !times.every(t=>Number.isInteger(t/2)) ||
+      typeof DecompressionStream==="undefined" || typeof defaultDensityGzip==="undefined" || !defaultDensityGzip[cells]) return null;
+  try {
+    const binary=atob(defaultDensityGzip[cells]);
+    const compressed=new Uint8Array(binary.length);
+    for (let i=0;i<binary.length;i++) compressed[i]=binary.charCodeAt(i);
+    const decoded=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const bytes=new Uint8Array(await new Response(decoded).arrayBuffer()), plane=1501*cells;
+    if (bytes.length!==4*plane) return null;
+    const result=new Float32Array(times.length*cells);
+    const bits=new Uint32Array(result.buffer);
+    // The four byte planes compress independently. Reassemble only the requested rows.
+    times.forEach((t,i)=>{
+      const start=(t/2)*cells;
+      for (let j=0;j<cells;j++) {
+        const k=start+j;
+        bits[i*cells+j]=bytes[k] | (bytes[k+plane]<<8) | (bytes[k+2*plane]<<16) | (bytes[k+3*plane]<<24);
+      }
+    });
+    return result;
+  } catch {return null;}
+}
+
+function stopRefinement() {
+  if (!refinement) return;
+  for (const job of refinement.workers) job.terminate();
+  refinement.workers.clear();
+  if (refinement.paint) cancelAnimationFrame(refinement.paint);
+}
+function showRefinementError(message) {
+  stopRefinement();
+  refinementKey = ""; refinement = null;
+  resetViscosity();
+  $("refineFields").hidden = true; $("refineResults").hidden = true;
+  $("refineStatus").textContent = message;
+  $("refineAction").textContent = "Retry"; $("refineAction").hidden = !run;
+}
+
+function paintRefinement(state) {
+  if (state.paint || $("convergence").hidden) return;
+  state.paint=requestAnimationFrame(()=>{
+    state.paint=0;
+    if (state!==refinement) return;
+    drawMapSet(state,"refine"); drawViscousMaps();
+  });
+}
+function comparisonWorkerTask({settings,cells,counts,large,missing,sampleEvery},emit) {
+  const model=createWaveModel();
+  if (!missing) {
+    compareDensityRefinements(model,settings,cells,counts,emit,large);
+    return;
+  }
+  for (const N of missing) {
+    const index=counts.indexOf(N);
+    streamParticleDensity(model,settings,N,cells,sampleEvery,part=>emit({...part,index}));
+  }
+}
+
+function setRefinementStatus(state,side,message) {
+  state.status[side]=message;
+  $("refineStatus").textContent=state.status.filter(Boolean).join(" · ");
+  $("refineAction").hidden=!state.status.some(Boolean);
+}
+function startFieldWorker(state,side,missing) {
+  const {settings,cells,counts,large,sampleEvery,times}=state;
+  let url;
+  try {
+    const source=[createWaveModel,reconstructDensity,solveArzDensity,projectBrake,
+      refinementSchedule,compareDensityRefinements,streamParticleDensity,comparisonWorkerTask].map(f=>f.toString()).join("\n")+
+      '\nself.onmessage=({data})=>{try{comparisonWorkerTask(data,part=>{const buffer=part.density || part.rows;'+
+      'self.postMessage(part,buffer ? [buffer.buffer] : []);});self.postMessage({done:true});}'+
+      'catch(e){self.postMessage({error:e.message});}}';
+    url=URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
+    const job=new Worker(url);
+    state.workers.add(job);
+    job.onmessage=({data})=>{
+      if (state!==refinement) return;
+      if (data.error) {showRefinementError(data.error); return;}
+      if (data.done) {
+        job.terminate(); state.workers.delete(job); setRefinementStatus(state,side,""); return;
+      }
+      if (data.status) {setRefinementStatus(state,side,data.status); return;}
+      if (data.density) state.maps[data.index]=densityMap(data.density);
+      else if (data.rows) {
+        const map=state.maps[data.index], N=counts[data.index];
+        if (!map.density) map.density=new Float32Array(times.length*cells);
+        map.density.set(data.rows,data.start*cells);
+        for (const value of data.rows) {map.min=Math.min(map.min ?? settings.rho,value); map.max=Math.max(map.max ?? settings.rho,value);}
+        map.received=data.start+data.rows.length/cells;
+        map.image=null;
+        setRefinementStatus(state,side,particleLabel(N)+" · "+times[map.received-1]+" / "+settings.endTime+" s");
+        if (map.received===times.length)
+          void DensityMapCache.put(DensityMapCache.key(settings,cells,N),map.density);
+      } else return;
+      paintRefinement(state);
+    };
+    job.onerror=e=>{if (refinement===state) showRefinementError(e.message || "The comparison could not finish.");};
+    job.postMessage({settings,cells,counts,large,missing,sampleEvery});
+  } catch (err) {if (state===refinement) showRefinementError(err.message);}
+  finally {if (url) URL.revokeObjectURL(url);}
+}
+async function loadLargeFields(state) {
+  const {settings,cells,times,counts,large}=state;
+  const size=cells*times.length;
+  const missing=await Promise.all(large.map(async N=>{
+    let field;
+    if (!settings.brakeFraction || !settings.brakedCars.length || settings.brakedCars.length===settings.N) {
+      field=new Float32Array(size).fill(settings.rho);
+    } else {
+      field=await presetParticleField(settings,N,cells,times);
+      if (!field) field=await DensityMapCache.get(DensityMapCache.key(settings,cells,N),size);
+    }
+    if (field && state===refinement) {state.maps[counts.indexOf(N)]=densityMap(field); paintRefinement(state);}
+    return field ? null : N;
+  }));
+  if (state!==refinement) return;
+  const pending=missing.filter(n=>n!==null);
+  const selected=Number($("viscCount").value);
+  const position=pending.indexOf(selected);
+  if (position>0) pending.unshift(...pending.splice(position,1));
+  if (pending.length) startFieldWorker(state,1,pending);
+  else setRefinementStatus(state,1,"");
+}
+function updateRefinement() {
+  if (!run) {
+    $("refineSetup").textContent = "";
+    showRefinementError("Enter valid experiment settings in the Simulator tab.");
+    return;
+  }
+  const p = run.p, windowValue = $("refineWindow").value;
+  const endTime = windowValue==="full" ? p.endTime : Math.min(p.endTime, Number(windowValue));
+  const settings = {...p, endTime}, cells = Number($("refineGrid").value);
+  const counts = $("refineCounts").value.trim().split(/[,\s]+/).map(Number);
+  let schedule;
+  try {schedule=refinementSchedule(settings,cells,counts);}
+  catch (err) {showRefinementError(err.message); return;}
+  const key = JSON.stringify([settings,cells,counts]);
+  $("refineSetup").textContent = distance(p.L)+" "+unit+" ring · "+densityText(p.rho)+" veh/"+unit+" · 0–"+endTime+" s.";
+  if (key===refinementKey) {drawRefinement(); return;}
+  stopRefinement(); resetViscosity(); refinementKey = key;
+  const names = [...counts.map(particleLabel),"ARZ"];
+  if (!refinement || counts.some((n,i)=>n!==refinement.counts[i])) {
+    const countSelect = $("viscCount");
+    countSelect.innerHTML = counts.map(n=>'<option value="'+n+'">'+n.toLocaleString("en-US")+'</option>').join("");
+    countSelect.value = String(counts.at(-1));
+  }
+  const large=counts.filter(n=>n>=2000);
+  const state={...schedule,L:p.L,rho:p.rho,cells,settings,counts,large,maps:names.map(()=>({})),
+    workers:new Set(),status:["Computing density maps…",large.length ? "Loading particle density…" : ""]};
+  refinement=state;
+  createMapPanels("refine",names);
+  $("refineResults").hidden = false; $("refineFields").hidden = false; $("refineKey").hidden = true;
+  drawGrowth("refine");
+  updateViscosity();
+  $("refineAction").textContent = "Cancel";
+  setRefinementStatus(state,0,state.status[0]);
+  startFieldWorker(state,0,null);
+  if (state===refinement && large.length) void loadLargeFields(state);
+}
+$("refineWindow").onchange = updateRefinement; $("refineGrid").onchange = updateRefinement;
+$("refineCounts").onchange = updateRefinement;
+$("refineAction").onclick = () => {
+  if (refinement) showRefinementError("Comparison cancelled.");
+  else updateRefinement();
+};
+
+function showTab(name) {
+  const panel = tabPanels.includes(name) ? name : "simulator";
+  for (const id of tabPanels) {
+    const active = id===panel, button = $(id+"Tab");
+    $(id).hidden = !active; button.tabIndex = active ? 0 : -1;
+    button.setAttribute("aria-selected",String(active));
+  }
+  if (panel==="simulator") {
+    if (run) {renderTime(); graph();}
+  } else {
+    if (playing) stop();
+    if (panel==="convergence") updateRefinement();
+  }
+}
+function navigateTab(name) {
+  showTab(name);
+  if (window.location.hash!=="#"+name) window.history.pushState(null,"","#"+name);
+}
+for (const [index,name] of tabPanels.entries()) {
+  const button = $(name+"Tab");
+  button.onclick = () => navigateTab(name);
+  button.onkeydown = e => {
+    const n = tabPanels.length;
+    const next = {ArrowLeft:(index+n-1)%n, ArrowRight:(index+1)%n, Home:0, End:n-1}[e.key];
+    if (next===undefined) return;
+    e.preventDefault(); $(tabPanels[next]+"Tab").focus(); navigateTab(tabPanels[next]);
+  };
+}
+window.addEventListener("popstate",()=>showTab(window.location.hash.slice(1)));
+window.addEventListener("hashchange",()=>showTab(window.location.hash.slice(1)));
+window.addEventListener("resize",drawRefinement);
+if (window.location?.hash) showTab(window.location.hash.slice(1));

@@ -3,7 +3,7 @@ function createWaveModel() {
   "use strict";
   const defaults = Object.freeze({L: 2000, N: 70, rho: 0.054, tau: 30, freeSpeed: 30,
     criticalDensity: 0.050, transitionWidth: 0.012, hesitation: 13, brakeFraction: 0.02,
-    brakedCars: Object.freeze([0]), onsetFraction: 0.01, dt: 0.2, sampleEvery: 2, endTime: 720});
+    brakedCars: Object.freeze([0]), onsetFraction: 0.01, dt: 0.2, sampleEvery: 2, endTime: 3000});
   const equilibrium = (rho, p) => p.freeSpeed / (1 + Math.exp((rho - p.criticalDensity) / p.transitionWidth));
   const equilibriumSlope = (rho, p) => {
     const u = equilibrium(rho, p);
@@ -22,12 +22,12 @@ function createWaveModel() {
   }
 
   // D = exp(i theta) - 1. Solve lambda^2 + (1/tau - aD)lambda - (b/tau)D = 0.
-  function spectrum(overrides) {
+  function spectrum(overrides, modes) {
     const p = parameters(overrides);
     const a = p.rho ** 2 * hesitationSlope(p.rho, p) / p.mass;
     const b = -(p.rho ** 2) * equilibriumSlope(p.rho, p) / p.mass;
-    return Array.from({length: Math.floor(p.N / 2)}, (_, index) => {
-      const m = index + 1, theta = 2 * Math.PI * m / p.N;
+    return Array.from({length: modes ? modes.length : Math.floor(p.N / 2)}, (_, index) => {
+      const m = modes ? modes[index] : index + 1, theta = 2 * Math.PI * m / p.N;
       const dr = -2 * Math.sin(theta / 2) ** 2, di = Math.sin(theta);
       const br = 1 / p.tau - a * dr, bi = -a * di;
       const zr = br * br - bi * bi + 4 * b * dr / p.tau;
@@ -35,6 +35,19 @@ function createWaveModel() {
       const rootReal = Math.sqrt(Math.max(0, (Math.hypot(zr, zi) + zr) / 2));
       return {m, k: 2 * Math.PI * m / p.L, sigma: (-br + rootReal) / 2};
     });
+  }
+
+  // In the frame moving at U(rho), z² + (d-iq)z + ic = 0.
+  // Rationalize the slow root to retain small growth rates near k=0.
+  function arzGrowth(p, k, nu = 0) {
+    const d = (1 + nu*k*k) / p.tau;
+    const q = k*p.rho*hesitationSlope(p.rho,p);
+    const c = k*p.rho*equilibriumSlope(p.rho,p)/p.tau;
+    const real = d*d-q*q, imag = -2*d*q-4*c, norm = Math.hypot(real,imag);
+    const sr = real>=0 ? Math.sqrt((norm+real)/2) : Math.abs(imag)/Math.sqrt(2*(norm-real));
+    const si = sr>0 ? imag/(2*sr) : Math.sqrt(Math.max(0,-real));
+    const a = d+sr, b = si-q;
+    return -2*c*b/(a*a+b*b);
   }
 
   // Bluestein's algorithm handles an arbitrary particle count using a padded convolution.
@@ -126,12 +139,14 @@ function createWaveModel() {
     return {rms, amplitudes, dominant, bands, slowCut:cut};
   }
 
-  function initialState(overrides = {}) {
+  function initialState(overrides = {}, brakeWeights = null, streamingPositions = false) {
     const p = parameters(overrides), {N, L, tau, rho, mass, dt, endTime, sampleEvery} = p;
     const stride = Math.round(sampleEvery / dt), steps = Math.ceil(endTime / dt);
     if (![L, tau, rho, dt, endTime, sampleEvery].every(v => Number.isFinite(v) && v > 0))
       throw new Error("Ring length, density and time settings must be positive finite numbers.");
-    if ((Math.ceil(endTime / sampleEvery) + 1) * N * 20 > 192 * 1024 ** 2)
+    // Streaming keeps the RK4 workspace in memory and consumes each output frame immediately.
+    const bytes = streamingPositions ? 112*N : (Math.ceil(endTime/sampleEvery)+1)*N*20;
+    if (bytes > 192 * 1024 ** 2)
       throw new Error("The sampled run exceeds the browser memory budget. Shorten the end time or choose fewer cars.");
     if (!Array.isArray(p.brakedCars) || p.brakedCars.some(j => !Number.isInteger(j) || j < 0 || j >= N) ||
         new Set(p.brakedCars).size !== p.brakedCars.length)
@@ -147,15 +162,21 @@ function createWaveModel() {
       state[N + j] = u0;
     }
     if (u0 < 1e-9) throw new Error("Equilibrium speed is numerically zero at this density. Increase ring length or reduce density.");
-    for (const j of p.brakedCars) state[N + j] -= p.brakeFraction * u0;
+    if (brakeWeights) {
+      if (brakeWeights.length !== N) throw new Error("The brake weights must match the particle count.");
+      for (let j = 0; j < N; j++) state[N+j] -= p.brakeFraction * u0 * brakeWeights[j];
+    } else {
+      for (const j of p.brakedCars) state[N+j] -= p.brakeFraction * u0;
+    }
     return {p, u0, mass, state, stride, steps};
   }
 
-  function simulate(overrides = {}) {
-    const {p, u0, mass, state, stride} = initialState(overrides);
+  function simulate(overrides = {}, positionsOnly = false, brakeWeights = null, onPositionFrame = null) {
+    const streaming = positionsOnly && typeof onPositionFrame === "function";
+    const {p, u0, mass, state, stride} = initialState(overrides, brakeWeights, streaming);
     const {N, L, tau, dt} = p;
     const ks = Array.from({length: 4}, () => new Float64Array(2 * N));
-    const temp = new Float64Array(2 * N), table = trigTable(N);
+    const temp = new Float64Array(2 * N), table = positionsOnly ? null : trigTable(N);
     const frames = [];
     let onset = null;
     function rhs(y, out) {
@@ -171,12 +192,19 @@ function createWaveModel() {
     }
     for (let sample = 0; ; sample++) {
       const t = Math.min(sample * p.sampleEvery, p.endTime);
-      const x = state.slice(0, N), u = state.slice(N);
-      const diagnostic = measure(u, table);
-      if (!Number.isFinite(diagnostic.rms)) throw new Error("Nonfinite solution. Reduce the time step.");
-      const frame = {t, x, u, ...diagnostic};
-      if (onset === null && detectedWaves({p,u0},frame)>0) onset = frames.length;
-      frames.push(frame);
+      // A streamed view is valid for this callback only. Retained frames own a copy.
+      const x = streaming ? state.subarray(0,N) : state.slice(0,N);
+      if (streaming) {
+        onPositionFrame({t,x},p);
+      } else if (positionsOnly) {
+        frames.push({t, x});
+      } else {
+        const u = state.slice(N), diagnostic = measure(u, table);
+        if (!Number.isFinite(diagnostic.rms)) throw new Error("Nonfinite solution. Reduce the time step.");
+        const frame = {t, x, u, ...diagnostic};
+        if (onset === null && detectedWaves({p,u0},frame)>0) onset = frames.length;
+        frames.push(frame);
+      }
       if (t === p.endTime) break;
 
       const interval = Math.min(p.sampleEvery, p.endTime - t);
@@ -209,6 +237,7 @@ function createWaveModel() {
         state[i] += hStep * (ks[0][i] + 2 * ks[1][i] + 2 * ks[2][i] + ks[3][i]) / 6;
       }
     }
+    if (positionsOnly) return {p, frames, u0};
     const modes = spectrum(p);
     const fastest = modes.reduce((a, b) => a.sigma > b.sigma ? a : b);
     return {p, frames, modes, u0, onset, fastest};
@@ -272,7 +301,7 @@ function createWaveModel() {
       return {slope: ty / tt, r2: yy > 0 ? Math.min(1, ty * ty / (tt * yy)) : null};
     });
   }
-  return {defaults, equilibrium, equilibriumSlope, hesitationSlope, spectrum, initialState, simulate, hasSpatialBrake, fitRates, trigTable, measure, detectedWaves, waveEvolution};
+  return {defaults, equilibrium, equilibriumSlope, hesitationSlope, spectrum, arzGrowth, initialState, simulate, hasSpatialBrake, fitRates, trigTable, measure, detectedWaves, waveEvolution};
 }
 const WaveModel = createWaveModel();
 if (typeof module !== "undefined" && module.exports) module.exports = WaveModel;
